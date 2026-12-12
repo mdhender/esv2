@@ -34,7 +34,7 @@ Document the submission format in the CLI specification.
 
 | Phase | Execute in ascending order |
 |---:|---|
-| 1 | Resolve combat orders simultaneously. |
+| 1 | Resolve combat orders in sequence with automatic defense. |
 | 2 | Release and rebuild labor and material allocations. |
 | 3 | Establish ships and colonies. |
 | 4 | Disassemble. |
@@ -44,7 +44,7 @@ Document the submission format in the CLI specification.
 | 8 | Assemble. |
 | 9 | Resolve market and station activity, including station permissions. |
 | 10 | Survey. |
-| 11 | Compile probes and automatic sensor reports. |
+| 11 | Record probe and automatic sensor observations. |
 | 12 | Execute espionage. |
 | 13 | Move ships. |
 | 14 | Draft and disband in orders-file order. |
@@ -69,7 +69,12 @@ At 101 planets the leader qualifies if the strongest rival has 50.
 A rival with 51 breaks the streak.
 
 **Open** — Exact evaluation points for victory, food and wage settlement and research credit are absent from the sequence.
-No general tie breaker within phases.
+
+**Decision** — Resolve actions sequentially, applying each outcome before the next action.
+Preserve explicit priorities and each player's within-phase order.
+When otherwise eligible actions tie, use a deterministic roll derived from the game seed and a stable path to the decision.
+Record the path, roll and outcome so replay can apply the decision without rolling again.
+Neither player ID nor incidental processing order grants priority.
 
 ### Allocation cycle
 
@@ -131,7 +136,9 @@ See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
 - Commas separate fields outside strings and comments and never group digits.
   Each `<lot>` is `<qty>, <item>` with a mandatory comma.
 - Use unsigned decimal digits for integers.
-  For quantities, prices and wages accept integers or exact decimals with digits on both sides of the decimal point.
+  Buy and sell quantities must be whole numbers.
+  Prices and wages accept integers or decimals with digits on both sides of the decimal point.
+  **Open** — Confirm whether all other order quantities must be whole and which orders prohibit zero quantities.
   Consume a period as part of a number only between digits.
   Tokenize `1.` as `<number:1> <period>` and `1.0.` as `<number:1.0> <period>`.
   Reject `.1`, signs and exponents in numeric fields.
@@ -147,7 +154,7 @@ See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
   Different planets can have the same deposit number.
 - Accept orders in any phase order and group them by execution phase, preserving their relative order within each phase of the submission.
   Do not skip an order because it precedes an earlier phase in the input.
-  This does not determine priority between players or change simultaneous resolution.
+  Use the phase tie breaker for otherwise tied actions across submissions.
 
 ### Canonical codes
 
@@ -262,8 +269,7 @@ The `station` keyword in `news` specifically requires a trade station and uses i
   Resolve proxy to its controlling empire.
   Colonization permission starts with the recipient.
 - `pct` = integer followed by mandatory `%`.
-  Combat examples describe 10% through 100%.
-  **Open** — Combat percentage limits.
+  **Decision** — Bombard, invade, raid and support accept 1% through 100% inclusive.
   **Decision** — Buy and sell prices must exceed zero GOLD per unit, including for technology trades.
   Wage = consumer goods per population unit per turn.
 - Apply the [unit suffixes](#unit-suffixes) to items, products and population classes.
@@ -285,10 +291,10 @@ The `station` keyword in `news` specifically requires a trade station and uses i
   Missing prerequisite prevents action.
   Quantitative shortages can yield partial execution.
   Requested 100 drives, available 60, all other constraints met → transfer 60.
-- **Open** — Syntax for keeping builders at the new site after setup.
-  Do not assume sample orders form a legal single turn.
 
 ### Parser fixtures
+
+Do not assume sample orders form a legal single turn.
 
 ```text
 Colony 555, BUY, 25600, stu, 0.01. // case-insensitive
@@ -341,6 +347,9 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
   For an orbit or planet, append the orbit number directly to the Star letter.
   **Example** — `Planet 437 (04/12/09/B4)` is in orbit 4 of Star B, distinct from orbit 4 of Star A at `04/12/09/A4`.
   The order `empire 7, control, planet 437.` refers to that planet by typed ID.
+- **Decision** — Build reports outside the engine from event logs alone, including initial reports.
+  For each event, include only the entities and fields the player could see when it occurred.
+  Later changes to ownership, location or knowledge do not alter earlier observations.
 - Initial output includes player, home nation and race IDs, race name, home location, bodies/types/orbits in the home Stellium, deposits, population, weapons, transport and factory counts with types and applicable TLs.
   Supply coordinates for all Stellia and distances to Stellia within maximum jump range of home.
   Supply a new local range list on exploration.
@@ -387,13 +396,13 @@ Use the [canonical codes](#canonical-codes) in place of historical report abbrev
 Source lines 213–227, 329–526, 578–635, 1835–1898.
 `t` = unit technology level (TL), `MU` = mass unit (17,000 lb), `CR` = combat round.
 Resource unit = 1 MU.
-**Decision** — Preserve internal fractional quantities through calculation, aggregation, reporting and turn rollover.
+**Decision** — Use 64-bit floating point (`float64`) for fractional values and calculations.
+Preserve full precision through aggregation, storage, replay and turn rollover except where a rule explicitly rounds a value.
 Apply the manual’s truncation rule when determining whole units available for an indivisible action.
 Retain the fractional balance.
 Never feed formatted values back into state.
-Show fractional amounts in reports, including wages, inputs, WIP, inventory, mass and volume.
+Display at most three decimal places in reports, including wages, inputs, WIP, inventory, mass and volume.
 Mark approximations for repeating decimals.
-**Open** — Exact display precision by field and which additional actions require whole units.
 
 ### Manufactured units
 
@@ -491,7 +500,9 @@ Disassembly must account for lost units and reduced capacity.
   Apply destination requirements including drives for ships.
   Inherit founder TL.
   Insufficient construction leaves proportional work undone.
-  Return builders to source unless ordered to stay.
+  **Decision** — Include `CNW` in the setup transfer to keep those workers at the destination.
+  Fill the build crew from transferred CNW first, then draw any additional builders from the source.
+  Only the additional builders return to the source.
   An empty site can be claimed by installing population.
 - Assembly and disassembly each require one construction unit per 500 MU of operational equipment.
   Disassembly loses 10% of units.
@@ -752,12 +763,11 @@ An empty destination takes the incoming percentage.
 
 **Decision** — Calculate one standard of living per entity per turn: `CNGD_actually_paid / FOOD_actually_consumed` across all races.
 Use actual consumption after rationing and shortages.
-Use exact totals before display rounding.
+Use unrounded totals before display rounding.
 Exclude ship GOLD wages, stock on hand and unpaid obligations.
 If consumption is zero, the ratio is undefined.
 Report N/A and avoid division by zero.
 **Open** — Birth calculation in that case.
-The fixture in section 11 displays four decimal places.
 
 - **Decision** — Each quarter, apply the colony birth rate to each race's population and add births to that race's UEM.
   No population growth aboard ships.
@@ -783,6 +793,8 @@ The fixture in section 11 displays four decimal places.
   A disband reduces the standing requirement, not just this cycle's staffing.
   **Open** — Trainee disband details, trainee wages and onboarding of the first soldier.
 - **Decision** — Pay orders accept only USK, PRO and SLD and allow any nonnegative wage with no upper limit.
+  Round the ordered rate up to a multiple of ⅛ CNGD before applying it to the population.
+  For example, 0.125 stays 0.125 and 0.126 becomes 0.25.
   Pay rates do not vary by race and persist until changed.
   All UEM are unpaid, including all foreign population.
   Ship crew are professionals paid 0.01 GOLD per unit per turn.
@@ -828,6 +840,8 @@ Source lines 669–698, 1131–1176, 1435–1492, 1574–1613, 1712–1812.
   Ships and orbiting colonies at that planet require station owner permission.
   Grants persist until denied.
 - Match in GOLD when `bid >= ask * 1.01`.
+  **Decision** — For a fractional unit price, multiply by the whole quantity and round the lot total up to whole GOLD in the seller's favor.
+  For example, 3 units at 1.25 GOLD cost 4 GOLD, not 6.
   Commission = 1%, credited to station, charged to seller.
   **Open** — Settlement price, seller net given the bid threshold, priority, partial fills, order expiry and inventory reservation.
 - Each home planet has an independent surface market.
@@ -835,7 +849,7 @@ Source lines 669–698, 1131–1176, 1435–1492, 1574–1613, 1712–1812.
   Commissions fund maintenance purchases.
   **Open** — Access for surface colonies and permission handling at independent markets.
 - Control requires a local surface or orbiting colony, including a station, plus `control`.
-  Competing simultaneous claims → randomly select one founder/controller, abort the other claim.
+  Use the deterministic tie breaker to select one founder/controller among competing claims and abort the losing claims.
   **Open** — Setup occurs earlier.
   Effect on losing setup and spent assets unspecified.
   Release via `un-control`.
@@ -876,7 +890,7 @@ Only A–F have defined actions.
 Source lines 755–1074, 1241–1313.
 Require the same Stellium and orbit.
 One combat order per site per turn.
-Resolve simultaneously with automatic defense.
+Resolve orders sequentially with automatic defense under the phase ordering rules.
 Commitment is mandatory.
 
 | Order | Objective | Commitment |
@@ -980,7 +994,7 @@ Randomize affected quantities.
    **Open** — Odds metric, zero-factor cases, surrender timing and robot-only defense.
 5. Capture when defending soldiers are destroyed or surrendered and attacking troops remain.
    Transfer ownership.
-   **Derived** — Using a simultaneous pre-conversion snapshot, move 50% of loyal population to rebels and 50% of rebels to loyal.
+   **Derived** — Using the pre-conversion counts, move 50% of loyal population to rebels and 50% of rebels to loyal.
    Immediately convert captured `SLD-n` to `UEM-n`, preserving race number `n`.
    Different race from captor doubles normal rebel conversion rate.
 6. Captured site loses one TL, minimum 1.
@@ -988,7 +1002,7 @@ Randomize affected quantities.
    **Open** — Loss measurement interval.
 7. End on mission completion, exhaustion of required committed troops, fuel, supplies or missiles, or after one raid round.
    Otherwise continue without a stated round cap.
-   **Open** — Raid quantity, stalemates, multi-attacker ownership and exact ordering of simultaneous surrender, losses and capture.
+   **Open** — Raid quantity, stalemates, multi-attacker ownership and exact ordering of surrender, losses and capture within a round.
 
 
 ## 11. Worked examples and sample report checks
@@ -1010,7 +1024,7 @@ Do not use it as a golden turn report.
 | PRO reserved for cadres | 10,000 + 20 | 10,020 |
 | FOOD consumed | 15,900,000 × 0.25 | 3,975,000 |
 | CNGD paid | 6,000,000 × 0.125 + 1,500,000 × 0.375 + 2,500,000 × 0.25 | 1,937,500 |
-| S.O.L. | 1,937,500 / 3,975,000 = 155/318 | ≈ 0.4874 |
+| S.O.L. | 1,937,500 / 3,975,000 = 155/318 | ≈ 0.487 |
 
 Fractional regression case at default rates, full pay and rations — 1 PRO + 1 USK + 1 SLD consume 0.75 FOOD and receive 0.75 CNGD.
 S.O.L. = 1.

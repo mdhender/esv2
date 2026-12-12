@@ -79,10 +79,9 @@ During normal execution, every persistent change to the game world goes through 
 The engine can alternate resolution and application within a stage.
 For example, phase 8 assembly can use stock received in phase 7 because the engine has already applied the transfer.
 
-For simultaneous actions, the engine evaluates interacting orders against the same starting state, resolves their combined effects and then applies the batch.
-The order in which the log lists those effects does not give one participant priority.
-Section 1 of the rules reference specifies no general tie breaker within a phase.
-Sorting by player ID for reproducibility must never silently decide a contested outcome.
+Resolve actions sequentially, preserving explicit priorities and each player's within-phase order.
+Break remaining ties with a roll derived from the game seed and a [stable decision path](adrs/0001-event-sourcing-analysis.md#6-a-stable-decision-path-makes-tie-breakers-reproducible).
+Log the path, ordered candidates, roll and outcome so replay never needs to roll again.
 
 ## 4. Observations preserve what a player could see
 
@@ -98,8 +97,9 @@ Automatic local sensors have different visibility and approximation rules from p
 Recording the permitted values at observation time avoids looking up the ship's later location or revealing extra detail.
 
 The full log belongs to the game master.
-Player reports use only authorized observations and state, following section 3 of the rules reference.
-Restoring a snapshot alone may suffice to continue play while regenerating a report may also require earlier observation events.
+A report builder outside the engine reads only event logs, including turn 0 observations for initial reports.
+It filters entities and fields according to each player's knowledge at the time of each event.
+The log must contain all reportable facts, even when a value did not change.
 
 ## 5. Replay and re-execution answer different questions
 
@@ -145,6 +145,7 @@ games/es01/
   game.json
   t0/
     configuration.json
+    events.jsonl
     snapshot.json
     reports/
   t1/
@@ -167,7 +168,7 @@ games/es01/
 
 JSON Lines allows incremental reads and writes of individual events.
 A JSON array is an alternative if every file must be a standalone JSON document.
-Either encoding must preserve exact fractional quantities through storage and replay.
+Either encoding must round-trip `float64` values without applying the three-decimal display limit.
 
 The CLI publishes the event log, snapshot and manifest together as one completed stage.
 An interrupted write must leave the last completed stage usable.
@@ -201,5 +202,5 @@ Also repeat execution from identical inputs, test allocation after deletion and 
 Verify that a missing snapshot can be rebuilt and that a missing event log is detected.
 
 Adopt event sourcing if these checks demonstrate faithful recovery and the history explains outcomes at an acceptable cost.
-If maintaining replayable events proves too expensive, keep authoritative stage snapshots with a separate observation and diagnostic log.
+If maintaining replayable events proves too expensive, keep authoritative stage snapshots and retain the events needed for reporting and diagnostics.
 That alternative gives up reconstruction from events and should be evaluated explicitly before choosing it.

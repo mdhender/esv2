@@ -73,6 +73,7 @@ The following illustrates syntax only and omits supplies required for an operati
 set up, SHP, colony 29,
   transfer, 50000, STU,
             10000, FUEL,
+            20, CNW,
   end.
 ```
 
@@ -80,7 +81,8 @@ An order can reference only objects that exist when the player submits it.
 Later phases cannot target the new site that turn, even if the player predicts its ID.
 This avoids temporary labels and advance ID reservations.
 
-**Open**: How does the player instruct builders to remain at the destination instead of returning to the source?
+The 20 transferred CNW stay at the destination and supply the build crew first.
+If construction requires 25 CNW and the source supplies the extra five, only those five return.
 
 ## 5. Canonical codes replace aliases
 
@@ -105,7 +107,7 @@ Ships and colonies retain their typed IDs when their TL changes.
 
 ## 6. Numeric syntax and game limits are separate
 
-Consume a period as part of an exact decimal only when it lies between digits and the number has no decimal point yet.
+Consume a period as part of a decimal only when it lies between digits and the number has no decimal point yet.
 Reject signs, exponents, grouping commas and leading decimal points such as `.1`.
 
 | Input | Tokens |
@@ -120,14 +122,15 @@ The parser rejects the extra terminator in the last example.
 |---|---|---|
 | Object ID | Typed integer | Positive only. Go's zero value means no object. |
 | Technology level | Integer | 1 through 10 inclusive. |
-| Quantity | Exact number | Which actions require whole units or prohibit zero? |
-| Price | Exact number | Strictly positive for all trades. |
-| Wage | Exact number | Zero or more, no cap. |
-| Percentage | Integer followed by `%` | Rations range from 0% through 250% inclusive. Combat limits remain open. |
+| Quantity | Integer for buy and sell | Must other orders also use whole quantities? Which prohibit zero? |
+| Price | Integer or decimal | Strictly positive. Round the lot total up to whole GOLD after multiplication. |
+| Wage | Integer or decimal | Zero or more, no cap. Round the rate up to a multiple of 0.125 CNGD. |
+| Percentage | Integer followed by `%` | Rations 0%–250%, combat 1%–100%, inclusive. |
 | Group and deposit references | Typed integers | Group IDs are game-wide. Deposit numbers range from 1 through 40 on each planet. |
 
-Keep exact values through parsing and resolution.
-An exact decimal input policy does not settle the representation of repeating fractions produced by game calculations.
+Use `float64` for fractional values and calculations, including repeating fractions.
+The three-decimal display limit applies only to reports, never to input precision or saved state.
+For example, a wage of 0.1251 rounds up to 0.25, even though displaying the input first would hide the excess.
 
 ## 7. Quoted text, comments and whitespace
 
@@ -174,7 +177,7 @@ Instead, assign each order to its phase and preserve its relative position among
 For example, given a transfer, a probe and a second transfer, phase 7 receives both transfers in their original order and phase 11 receives the probe.
 Keep [drafts and disbands](0004-allocations.md#8-later-orders-change-commitments) interleaved in file order during phase 14.
 Keep the original submission for diagnostics.
-This rule does not establish precedence between players or turn simultaneous actions into sequential ones.
+The engine breaks ties across players with [deterministic rolls](0001-event-sourcing-analysis.md#6-a-stable-decision-path-makes-tie-breakers-reproducible) and applies actions sequentially.
 
 ## 10. Review by order family
 
@@ -184,8 +187,8 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 
 | Phase | Orders | Forms | Review |
 |---|---|---:|---|
-| 1 | Bombard, invade, raid, support | 5 | Forms are distinguishable; percentage limits need clarification. |
-| 3 | Set up | 1 | Builder retention syntax remains open. |
+| 1 | Bombard, invade, raid, support | 5 | Accept 1% through 100%. |
+| 3 | Set up | 1 | Transfer CNW to retain them and use them first for construction. |
 | 4 | Disassemble | 1 | The item determines whether a group target is required. |
 | 5 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
 | 6 | Mining | 1 | Use the group ID and the planet-local deposit number. |
@@ -240,7 +243,7 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 8 | Ordinary orders | Require one per line and a final period. |
 | 9 | Multiline orders | Permit setup only. |
 | 10 | Execution order | Normalize by phase while preserving relative order within each phase. |
-| 11 | Numbers | Preserve exact decimals and require digits on both sides of a decimal point. |
+| 11 | Numbers | Require digits on both sides of a decimal point. Use `float64` for calculations and display at most three decimal places. |
 | 12 | Metadata | Keep submission metadata and its documentation with the CLI. |
 | 13 | Identity | Reserve zero for absence and reference only objects existing at submission. |
 | 14 | Groups | Generate IDs from one increasing game-wide sequence without reuse. |
@@ -248,3 +251,6 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 16 | Pay and rations | Allow uncapped nonnegative wages for USK, PRO and SLD and rations from 0% through 250%. |
 | 17 | Recovery | Report errors outside the engine, resume after a period and newline, and reject incomplete setups in full. |
 | 18 | Deposits | Use the planet-local deposit number (1–40) in orders. Reports normally hide internal deposit IDs. |
+| 19 | Setup | Transferred CNW supply the build crew first and stay at the destination. |
+| 20 | Trade and pay | Require whole buy and sell quantities. Round lot totals up to whole GOLD and wage rates up to eighths of CNGD. |
+| 21 | Combat | Require 1% through 100% inclusive. |

@@ -2,7 +2,8 @@
 
 Date: 2026-12-12
 
-Status: Proposed, pending a prototype.
+Status: Sequential resolution, replayable tie breakers and log-only reporting accepted.
+Using events as the authoritative history for state recovery remains proposed pending a prototype.
 
 **Recommendation**: Use event sourcing with an in-memory state model and snapshots at every stage.
 Make events the authoritative history after setup without requiring the engine to operate directly on an event stream.
@@ -19,7 +20,7 @@ These give a history of resolved outcomes practical uses beyond saving a game.
 | Game mechanic | Architectural implication |
 |---|---|
 | 22 ordered phases | Each phase provides a natural transaction and snapshot boundary. |
-| Simultaneous resolution in phase 1 | Several decisions need a common starting state before their effects take place. |
+| Sequential resolution in phase 1 | Each action sees the effects of earlier actions, so the log must explain contested priority. |
 | Transfers before assembly | Effects from one phase must be available to the next. |
 | Sensor reports before movement | Final state cannot reconstruct everything a player observed earlier in the turn. |
 | Manufacturing and work in progress (WIP) | History can explain reservations, partial progress, stalled production and delivery. |
@@ -40,7 +41,7 @@ The engine must record those reasons while it still knows them.
 | Historical reconstruction | Saved boundaries only | Replay to a chosen point | Replay from a verified snapshot |
 | Explain individual outcomes | Limited to saved details | Recorded events | Recorded events |
 | Restore a specific stage | Direct load | Replay from setup | Direct load |
-| Simultaneous resolution | Natural | Requires a shared view of state | Natural |
+| Regenerate player reports | Insufficient without a reporting log | Filter recorded facts | Filter recorded facts |
 | JSON persistence | One representation | One history | History and derived snapshots |
 | Schema evolution | Migrate saved states | Preserve old event meanings | Preserve events and migrate or rebuild snapshots |
 | Implementation complexity | Low | High for a stream-only engine | Moderate |
@@ -64,8 +65,10 @@ A synchronous Go library can work with game objects and produce events without a
   │ Orders      │── input adapter ──► │ In-memory state   │
   │ Snapshots   │                     │ Orders            │
   │ Event logs  │                     │ Phase resolution  │
-  │ Reports     │◄─ output adapter ── │ Event application │
+  │ Checkpoints │◄─ output adapter ── │ Event application │
   └─────────────┘                     └───────────────────┘
+
+  Event logs ──► Player visibility filter ──► Report builder ──► Reports
 ```
 
 The CLI loads the store and calls the input adapter to build the engine model.
@@ -110,7 +113,7 @@ The transfer is one game operation, so a single event records both sides.
 Two independent adjustments could leave a debit without its matching credit.
 If only 60 units moved, the event would record 60 and the order would still request 100.
 Link order-driven events to their originating submissions so the game master can trace the difference.
-The quantity encoding is illustrative until we choose an exact representation for fractional amounts.
+Persist enough digits to recover each fractional `float64` value without applying report rounding.
 
 ### State describes the game now
 
@@ -168,28 +171,22 @@ Replay
 
 Every persistent game-world mutation must pass through the same event application logic used for replay.
 Otherwise the log eventually stops being sufficient to reconstruct the game.
-This discipline does not require resolving a whole phase before applying any events.
-The rules determine when the engine can apply events incrementally and when it must resolve a batch.
 
-## 6. Simultaneous resolution needs special care
+## 6. A stable decision path makes tie breakers reproducible
 
-Simultaneous resolution is the strongest argument against a purely streaming engine.
-Immediately applying one order could change the starting conditions for another order that should have been evaluated against the same state.
+Resolve one action, apply its events and evaluate the next action against the resulting state.
+Respect rule priorities and the order within each player's submission before breaking ties.
+For a tie, derive a dedicated random draw from the game seed and a stable path identifying the contest.
 
-| Sequential resolution | Simultaneous resolution |
-|---|---|
-| Evaluate an order. | Establish the common starting state. |
-| Produce events. | Evaluate the applicable orders against that state. |
-| Apply events. | Resolve interactions between their effects. |
-| Evaluate the next order. | Produce and apply the resulting batch of events. |
+For example, `turn/7/phase/18/control/planet/437` identifies a contest for planet 437.
+List eligible claims in canonical order by player ID and original order position, then roll for an index into that list.
+The sort fixes the mapping from rolls to claims without favoring the first player.
+If the same contest needs another draw, append a local draw number to the path.
+Never use a global event offset, map traversal order or the number of unrelated draws as part of the path.
 
-The log records a sequence in both cases.
-That sequence does not imply that the game actions occurred sequentially.
-Only completed batches should be visible as restored game states.
-
-The reference leaves general within-phase tie-breaking open.
-Sorting orders by player ID might make traversal deterministic, but it must never silently give lower-numbered players priority.
-Resolve missing rules in the reference before implementing them.
+Record the path, ordered candidates, roll and selected claim together.
+Re-execution derives the same roll even if an unrelated contest consumed a draw first.
+Replay applies the recorded selection directly.
 
 ## 7. Randomness and replay
 
@@ -235,15 +232,16 @@ The observation needs the recipient and the permitted values, including any requ
 | Decisions and diagnostics | Order rejected, production constrained | Not necessarily |
 
 The event log is privileged game-master data.
-Generate reports from only the information authorized for each player.
+Build reports outside the engine using only committed event logs.
+Filter each event by the entities and fields visible to that player at event time before formatting it.
+Include reportable facts such as unchanged census totals in the log when needed so the reporter never queries authoritative state.
 Never expose raw events as player reports.
-A state snapshot sufficient to continue play may still need earlier observations to regenerate reports.
 
 ## 9. Proposed datastore layout
 
 Keep one game per JSON store and give each completed stage its own event log and snapshot.
-This example uses one phase per stage and illustrates a possible setup log for turn 0.
-Section 10 explains why the initial implementation can omit that log.
+This example uses one phase per stage and a turn 0 log for initial reports.
+Section 10 distinguishes those observations from events that reconstruct the generated world.
 
 ```text
 games/
@@ -311,7 +309,7 @@ Generation stays outside the engine under either option.
 The generator supplies the initial world and default survey orders.
 The engine runs the [normal allocator](0004-allocations.md#11-turn-0-initializes-the-first-cycle) before the first ordinary turn.
 The store saves that state as the authoritative starting point, including ID counters and the initial random checkpoint.
-Event sourcing begins with subsequent game operations.
+Record initial player-visible facts in the turn 0 log even though state recovery starts from the snapshot.
 
 ### Option B: Initialization events
 
@@ -385,6 +383,8 @@ The central acceptance test is recovery followed by continued play:
 8. Process the next stage from both versions and compare the resulting events and states.
 
 Also verify that repeated execution with identical inputs produces identical events, deleted object IDs are never reused and player reports contain only permitted information.
+Regenerate initial and ordinary reports with access to event logs alone.
+Verify that inserting an unrelated random draw leaves the same contest's roll unchanged.
 Exercise a random choice followed by another draw after recovery.
 Check that missing logs are detected and interrupted writes leave the previous stage usable.
 Measure storage and replay costs alongside correctness.
@@ -397,4 +397,4 @@ Keep generators, storage, recovery and execution orchestration outside the engin
 
 The store should be event-sourced and the engine should produce and apply events while resolving the game against an ordinary in-memory model.
 Adopt this design only if the prototype demonstrates faithful recovery and useful explanations at an acceptable cost.
-If replayable events prove too costly, the alternative is authoritative stage snapshots plus separate observation and diagnostic logs, giving up reconstruction from events.
+If replayable events prove too costly, use authoritative stage snapshots and retain all events needed for reporting and diagnostics, giving up reconstruction from events.

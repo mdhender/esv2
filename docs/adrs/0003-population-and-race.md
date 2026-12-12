@@ -108,7 +108,7 @@ The destination previously had the equivalent of 40 rebels.
 It now has 70 out of 1000, or 7%.
 The source remains at 15% while it has people left.
 
-Use exact quantities when weighting the two populations, even if the implied rebel share is fractional.
+Use unrounded quantities when weighting the two populations, even if the implied rebel share is fractional.
 An empty destination takes the incoming percentage.
 
 ## 7. Births, deaths and promotion preserve race
@@ -165,6 +165,7 @@ Foreign UEM never become USK.
 ## 8. Pay and standard of living use different scopes
 
 Pay orders accept USK, PRO and SLD at any nonnegative rate, including zero, with no cap.
+Round the ordered rate up to a multiple of ⅛ CNGD before multiplying by the population.
 Pay rates do not vary by race.
 All UEM are unpaid and only natives can occupy paid classes.
 Allocation creates no extra wage payment.
