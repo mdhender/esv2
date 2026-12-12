@@ -3,7 +3,9 @@
 - **Cluster**: All the Stellia in one game.
 - **Entity**: A ship (`SHP`), Open-Air Surface Colony (`OSC`), Enclosed Surface Colony (`ESC`) or Enclosed Orbital Colony (`EOC`).
   A trade station is an `EOC` dedicated to trade.
-- **ID**: An increasing integer unique within an object kind for the life of the game.
+- **ID**: A positive, increasing integer unique within an object kind for the life of the game.
+  Zero means no value.
+  All group types share one game-wide sequence.
   Each Stellium, Star, orbit and planet has its own ID.
 - **Location**: A display address consisting of the Stellium coordinates, followed where applicable by the Star letter (A–E) and the local orbit number.
   Orders use IDs and reports show both IDs and locations.

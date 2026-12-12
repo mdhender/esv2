@@ -52,7 +52,7 @@ Document the submission format in the CLI specification.
 | 16 | Resolve rebellion. |
 | 17 | Increase the entity's rebel percentage. |
 | 18 | Process naming, control, release and colonization permissions. |
-| 19 | Apply births and deaths to the census without reallocating labor. |
+| 19 | Apply demographic changes (births, deaths, promotion, graduation and retirement) without reallocating labor. |
 | 20 | Resolve mining and farming. |
 | 21 | Resolve factory output and work in progress (WIP). |
 | 22 | Compile news. |
@@ -68,7 +68,7 @@ Win at four consecutive qualifying turns.
 At 101 planets the leader qualifies if the strongest rival has 50.
 A rival with 51 breaks the streak.
 
-**Open** — Exact evaluation points for victory, food and wage settlement, retirement, training and research credit are absent from the sequence.
+**Open** — Exact evaluation points for victory, food and wage settlement and research credit are absent from the sequence.
 No general tie breaker within phases.
 
 ### Allocation cycle
@@ -115,6 +115,10 @@ See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
 - Write one order per line and terminate it with a period.
   Only `set up` may span lines and it must finish with `end.`.
   Ignore blank lines and standalone comments.
+- Parse submissions outside the engine and report syntax errors to the player without rejecting the whole submission.
+  On error, discard input through the first terminating period followed by a newline and resume on the next line.
+  A setup missing `end` is invalid even if a period provides a recovery point.
+  If setup reaches EOF without `end.`, reject the entire setup.
 - Outside quoted strings, `//` starts a comment through the end of the line only at line start or after whitespace.
   Accept `foo // bar` and reject `foo// bar` as tokenization examples.
 - Match keywords, types and codes case-insensitively.
@@ -133,6 +137,11 @@ See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
   Reject `.1`, signs and exponents in numeric fields.
 - Write every object reference as its type and integer ID separated by a space, even in a single-type field or repeated list.
   Reject bare IDs, incorrect types and display locations.
+  Reserve ID 0 for an absent value.
+  Orders may reference only objects that already exist when submitted, never objects created later that turn.
+  All group types share one increasing game-wide ID sequence.
+  Never reuse a group ID.
+  **Open** — Scope of the deposit ID sequence.
 - Accept orders in any phase order and group them by execution phase, preserving their relative order within each phase of the submission.
   Do not skip an order because it precedes an earlier phase in the input.
   This does not determine priority between players or change simultaneous resolution.
@@ -192,6 +201,7 @@ The population race suffix is a project rule absent from the manual.
   Reject suffixes on cadres, resources, consumables and research points.
 - Every other unit requires its TL, including in product specifications.
   `FCT-2` identifies a factory at level 2, whereas `TL-2` identifies the technology itself.
+  **Decision** — All technology levels in this game range from 1 through 10 inclusive.
 - Ships and colonies have a TL, but it is never part of their identity.
   Use `ship 88` and `colony 12` regardless of their TL.
 
@@ -250,8 +260,8 @@ The `station` keyword in `news` specifically requires a trade station and uses i
   Colonization permission starts with the recipient.
 - `pct` = integer followed by mandatory `%`.
   Combat examples describe 10% through 100%.
-  No explicit lower bound.
-  Price = GOLD each.
+  **Open** — Combat percentage limits.
+  **Decision** — Buy and sell prices must exceed zero GOLD per unit, including for technology trades.
   Wage = consumer goods per population unit per turn.
 - Apply the [unit suffixes](#unit-suffixes) to items, products and population classes.
   Technology trades omit quantity.
@@ -272,7 +282,7 @@ The `station` keyword in `news` specifically requires a trade station and uses i
   Missing prerequisite prevents action.
   Quantitative shortages can yield partial execution.
   Requested 100 drives, available 60, all other constraints met → transfer 60.
-- **Open** — Setup construction retention syntax, same-turn references to new sites and malformed submission handling.
+- **Open** — Syntax for keeping builders at the new site after setup.
   Do not assume sample orders form a legal single turn.
 
 ### Parser fixtures
@@ -749,6 +759,8 @@ The fixture in section 11 displays four decimal places.
   **Open** — Exact birth function.
   The sample’s 0% births do not establish an exception to the stated minimum.
 - Apply the [death and injury tiers](#deaths-and-injuries) to population losses.
+- **Decision** — Phase 19 applies births, deaths, native UEM promotion to USK, trainee graduation to PRO and annual soldier retirement to PRO.
+  Trainees and soldiers drafted in phase 14 of the current turn are eligible for graduation and retirement respectively.
 - **Decision** — If `native_UEM > 0.30 * total_population`, convert `0.02 * native_UEM` from native UEM to native USK.
   Include foreign UEM in total population only.
   Foreign UEM never become USK.
@@ -764,7 +776,8 @@ The fixture in section 11 displays four decimal places.
   Drafting reserves personnel and disbanding releases assigned personnel without construction costs or disassembly losses.
   A disband reduces the standing requirement, not just this cycle's staffing.
   **Open** — Trainee disband details, trainee wages and onboarding of the first soldier.
-- **Decision** — Pay rates do not vary by race and persist until changed.
+- **Decision** — Pay orders accept only USK, PRO and SLD and allow any nonnegative wage with no upper limit.
+  Pay rates do not vary by race and persist until changed.
   All UEM are unpaid, including all foreign population.
   Ship crew are professionals paid 0.01 GOLD per unit per turn.
   Assigned or transported soldiers receive 0.005 GOLD.
@@ -778,7 +791,8 @@ The fixture in section 11 displays four decimal places.
   For actual per-unit ration `R < 1/16`, starvation fraction = `(1/16-R)/(1/16)`.
   At 25% ration the formula gives zero loss.
   At 20% ration, `R = 0.05` and loss = 20%.
-  **Open** — Ration persistence.
+  **Decision** — Ration orders cannot exceed 250%.
+  **Open** — Minimum order percentage and ration persistence.
 - Underpayment, underfeeding and especially starvation raise rebellion risk.
   Open-colony crowding also raises risk.
   At H=1 the planet threshold is 10,000,000 population units.

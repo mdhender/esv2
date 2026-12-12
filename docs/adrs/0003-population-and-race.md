@@ -164,6 +164,7 @@ Foreign UEM never become USK.
 
 ## 8. Pay and standard of living use different scopes
 
+Pay orders accept USK, PRO and SLD at any nonnegative rate, including zero, with no cap.
 Pay rates do not vary by race.
 All UEM are unpaid and only natives can occupy paid classes.
 Allocation creates no extra wage payment.
@@ -201,5 +202,7 @@ Excluding foreign consumption would incorrectly yield 0.5625.
 | Can pay vary by race? | No, all foreign population is unpaid UEM. |
 | Who shares S.O.L.? | All races in one entity. |
 
-Phase 19 applies births and deaths, while phase 1 applies combat deaths.
-The exact birth function and timing of training and retirement remain open in the rules reference.
+Phase 19 applies births, ordinary deaths, native UEM promotion to USK, trainee graduation from USK to PRO and annual soldier retirement to PRO.
+Trainees and soldiers drafted in phase 14 of that turn qualify for graduation and retirement respectively.
+Phase 1 applies combat deaths.
+The exact birth function remains open in the rules reference.

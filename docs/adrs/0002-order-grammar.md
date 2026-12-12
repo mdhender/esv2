@@ -2,7 +2,7 @@
 
 Date: 2026-12-12
 
-Status: Accepted for the twelve decisions in section 12.
+Status: Accepted for the decisions in section 12.
 
 The order language must let a player specify an action unambiguously without requiring the parser to inspect a running game.
 The [rules reference](../holford-agent-reference.md#2-order-language) defines the grammar and takes precedence over examples in the manual.
@@ -74,18 +74,11 @@ set up, SHP, colony 29,
   end.
 ```
 
-Two questions remain:
+An order can reference only objects that exist when the player submits it.
+Later phases cannot target the new site that turn, even if the player predicts its ID.
+This avoids temporary labels and advance ID reservations.
 
-- How does the player instruct builders to remain at the destination instead of returning to the source?
-- Can a later phase reference a site created during this turn before the player learns its ID?
-
-| Same-turn reference option | Consequence |
-|---|---|
-| Prohibit references until the ID is known | Simplest, but restricts later orders |
-| Allow temporary player-defined labels | Requires a player-and-turn scope and a distinction from permanent names |
-| Reserve IDs before submission | Requires coordination and persistence before resolution |
-
-None of these options is adopted here.
+**Open**: How does the player instruct builders to remain at the destination instead of returning to the source?
 
 ## 5. Canonical codes replace aliases
 
@@ -121,15 +114,15 @@ Reject signs, exponents, grouping commas and leading decimal points such as `.1`
 
 The parser rejects the extra terminator in the last example.
 
-| Field | Syntax | Remaining question |
+| Field | Syntax | Rule or remaining question |
 |---|---|---|
-| Object ID | Typed integer | Is zero reserved? |
-| Technology level | Integer | Which levels apply to each product? |
+| Object ID | Typed integer | Positive only. Go's zero value means no object. |
+| Technology level | Integer | 1 through 10 inclusive. |
 | Quantity | Exact number | Which actions require whole units or prohibit zero? |
-| Price | Exact number | Are zero-price trades permitted? |
-| Wage | Exact number | Are zero wages permitted? |
-| Percentage | Integer followed by `%` | What limits apply to each order? |
-| Group and deposit references | Typed integers | What is the scope of each ID sequence? |
+| Price | Exact number | Strictly positive for all trades. |
+| Wage | Exact number | Zero or more, no cap. |
+| Percentage | Integer followed by `%` | Rations cannot exceed 250%. The ration minimum and combat limits remain open. |
+| Group and deposit references | Typed integers | All groups share one increasing game-wide sequence. Deposit ID scope remains open. |
 
 Keep exact values through parsing and resolution.
 An exact decimal input policy does not settle the representation of repeating fractions produced by game calculations.
@@ -159,13 +152,16 @@ Skip blank lines and standalone comments.
 Only setup can continue across lines, and even there a string cannot cross a line boundary.
 
 ```text
-ship 88, move, orbit 23
+set up, SHP, colony 29,
+  transfer, 50000, STU.
 ship 89, move, orbit 24.
 ```
 
-The missing period on the first line must not consume the following order.
+Before engine processing, the parser reports syntax errors to the player and retains valid orders.
+After an error, skip through the first terminating period followed by a newline and resume on the next line.
+Here the setup lacks `end`, so reject the entire setup and resume with ship 89.
+If EOF arrives before `end.`, reject the entire unfinished setup.
 For diagnostics, retain the source, line, column, original text, error and expected syntax where useful.
-Whether a malformed order invalidates a whole submission and how to recover from an unterminated setup remain open.
 
 ## 9. Normalize phase order without reordering peers
 
@@ -187,10 +183,10 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | Phase | Orders | Forms | Review |
 |---|---|---:|---|
 | 1 | Bombard, invade, raid, support | 5 | Forms are distinguishable; percentage limits need clarification. |
-| 3 | Set up | 1 | Builder retention and same-turn references remain open. |
+| 3 | Set up | 1 | Builder retention syntax remains open. |
 | 4 | Disassemble | 1 | The item determines whether a group target is required. |
 | 5 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
-| 6 | Mining | 1 | Settle group and deposit ID scope. |
+| 6 | Mining | 1 | Deposit ID scope remains open. |
 | 7 | Transfer | 1 | Require one comma-separated lot and a typed recipient. |
 | 8 | Assemble | 1 | Clarify group creation versus extension. |
 | 9 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
@@ -199,7 +195,7 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 12 | Espionage | 6 | Quantity precedes the verb. |
 | 13 | Move | 2 | Distinguish orbit and Stellium destinations. |
 | 14 | Draft, disband | 2 | Apply each order before the next, regardless of cadre type. |
-| 15 | Pay, ration | 2 | Confirm eligible classes and numeric limits. |
+| 15 | Pay, ration | 2 | Pay USK, PRO or SLD. The minimum ration percentage remains open. |
 | 18 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
 | 22 | News | 2 | Distinguish planet and station destinations. |
 | | Total | 39 | |
@@ -225,7 +221,7 @@ Engine              Ownership, availability, permissions and resolution
 ```
 
 For example, the parser can recognize `ship 88, move, orbit 99999.` without loading a game.
-The engine determines whether the ship exists, belongs to the player and can reach that destination at execution time.
+The engine checks that both objects existed at submission and that the player still controls a ship that can reach the destination at execution.
 This preserves the distinction between submitted intent and resolved outcomes described in [ADR 0001](0001-event-sourcing-analysis.md).
 
 ## 12. Accepted decisions
@@ -244,3 +240,8 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 10 | Execution order | Normalize by phase while preserving relative order within each phase. |
 | 11 | Numbers | Preserve exact decimals and require digits on both sides of a decimal point. |
 | 12 | Metadata | Keep submission metadata and its documentation with the CLI. |
+| 13 | Identity | Reserve zero for absence and reference only objects existing at submission. |
+| 14 | Groups | Generate IDs from one increasing game-wide sequence without reuse. |
+| 15 | Technology and trade | Require TL 1–10 and strictly positive prices. |
+| 16 | Pay and rations | Allow uncapped nonnegative wages for USK, PRO and SLD and cap rations at 250%. |
+| 17 | Recovery | Report errors outside the engine, resume after a period and newline, and reject incomplete setups in full. |
