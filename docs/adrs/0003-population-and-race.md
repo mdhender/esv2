@@ -85,8 +85,7 @@ Do not choose particular individuals, reserve a rebel labor pool or store separa
 
 Ordering 0% rations provisionally gives a 100% chance of rebellion.
 That chance is distinct from both the population's rebel share and the chance that the rebellion succeeds.
-The intended response is an immediate change of control so available food can reach the population before starvation.
-**Open**: How should that transfer of control and food distribution interact with the normal rebellion rules?
+How the intended transfer of control and food distribution interact with the normal rebellion rules is deferred to [ADR 0005](0005-zero-rations-and-rebellion.md) until normal rebellion is implemented.
 
 At 15% rebellion in the example colony:
 
@@ -119,8 +118,8 @@ An empty destination takes the incoming percentage.
 ## 7. Births, deaths and promotion preserve race
 
 Colony births enter `UEM` of the parent's race, including foreign races.
-At 0% rations the colony birth rate is 0%, overriding the normal minimum.
-Otherwise, when S.O.L. is defined, divide the colony's unrounded S.O.L. by four to get quarterly percentage points, bounded below by 0.25% and above by 2.5%.
+If a colony's ordered rations or actual available rations are under 20% (less than 0.05 FOOD per population unit), cap the colony birth rate at 0%, overriding the normal minimum, even if a rebellion occurs.
+Otherwise, divide the colony's unrounded S.O.L. by four to get quarterly percentage points, bounded below by 0.25% and above by 2.5%.
 Apply that rate separately to each race's population.
 Ships always have a 0% birth rate.
 
@@ -210,8 +209,8 @@ Excluding foreign consumption would incorrectly yield 0.5625.
 | Who travels in a transfer? | Both loyal and rebel shares in the source proportion. |
 | Can pay vary by race? | No, all foreign population is unpaid UEM. |
 | Who shares S.O.L.? | All races in one entity. |
+| When is the colony birth rate 0%? | Whenever ordered rations or actual available rations are under 20%, even if a rebellion occurs. |
 
 Phase 19 applies births, ordinary deaths, native UEM promotion to USK, trainee graduation from USK to PRO and annual soldier retirement to PRO.
 Trainees and soldiers drafted in phase 14 of that turn qualify for graduation and retirement respectively.
 Phase 1 applies combat deaths.
-**Open**: Does the 0% birth rate also apply when the colony orders positive rations but has no food?

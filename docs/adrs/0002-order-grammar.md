@@ -2,12 +2,11 @@
 
 Date: 2026-12-12
 
-Status: Accepted for the decisions in section 12.
+Status: Accepted.
 
 The order language must let a player specify an action unambiguously without requiring the parser to inspect a running game.
 The [rules reference](../holford-agent-reference.md#2-order-language) defines the grammar and takes precedence over examples in the manual.
-This record preserves the review of all 39 forms, the alternatives considered and the reasons for the rulings.
-Open questions below do not authorize new syntax or gameplay.
+This record preserves the review of all 43 forms, the alternatives considered and the reasons for the rulings.
 
 ## 1. Commas separate fields, never digits
 
@@ -118,7 +117,7 @@ Reject signs, exponents, grouping commas and leading decimal points such as `.1`
 
 The parser rejects the extra terminator in the last example.
 
-| Field | Syntax | Rule or remaining question |
+| Field | Syntax | Rule |
 |---|---|---|
 | Object ID | Typed integer | Positive only. Go's zero value means no object. |
 | Technology level | Integer | 1 through 10 inclusive. |
@@ -196,26 +195,38 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 8 | Assemble | 1 | Match factories by product, mines by deposit number and farms by farm TL. |
 | 9 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
 | 10 | Survey | 1 | The actor identifies the site. |
-| 11 | Probe | 1 | Execute repeated targets separately in order, subject to sensor capacity. |
+| 11 | Probe | 5 | Accept an orbit list (orbits only) or a single Stellium, Star, ship or colony target; execute repeated targets separately in order. |
 | 12 | Espionage | 6 | Quantity precedes the verb. |
 | 13 | Move | 2 | Distinguish orbit and Stellium destinations. |
 | 14 | Draft, disband | 2 | Apply each order before the next, regardless of cadre type. |
 | 15 | Pay, ration | 2 | Pay USK, PRO or SLD. Accept 0% through 250% rations. |
 | 18 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
 | 22 | News | 2 | Distinguish planet and station destinations. |
-| | Total | 39 | |
+| | Total | 43 | |
 
 Diplomacy takes place outside the game and requires no order syntax.
 The GM introduces players who both agree to exchange messages.
 This does not change market or station news.
 Submission metadata belongs in CLI documentation and adds no header production to the order language.
 
-### Repeated probes consume capacity separately
+### Probe targets and repeated probes
+
+Probe orders accept five target forms: a list of one or more `orbit` references, or a single `stellium`, `star`, `ship` or `colony` reference.
+Only the orbit form accepts a list, and every item in that list must be an `orbit`.
+Single-target forms reject additional targets and cannot be mixed with orbits in one order.
+
+```text
+ship 31, probe, orbit 82, orbit 84.
+ship 31, probe, orbit 82, orbit 82.
+ship 31, probe, stellium 17.
+ship 31, probe, star 24.
+ship 31, probe, ship 45.
+ship 31, probe, colony 12.
+```
 
 With two probes available, `ship 31, probe, orbit 82, orbit 82.` uses both and records two observations.
 Keep both occurrences even if the observations agree.
-Repetition is meaningful only for a ship or colony.
-**Open**: The current grammar accepts orbits only. Should it also accept a ship or colony as a direct target?
+Repeated single-target probe orders likewise consume capacity separately and record their own observations.
 
 ### Assembly selects a group without a group ID
 
@@ -276,3 +287,4 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 22 | Assembly | Extend by product, deposit number or farm TL. Never mix TLs in a mine or farm group. |
 | 23 | Quantities | Require positive integers for all order quantities. Prices, wages and percentages have separate rules. |
 | 24 | Probes | Preserve every occurrence of a target, including duplicates. |
+| 25 | Probe targets | Accept a list of orbits (orbits only) or a single `stellium`, `star`, `ship` or `colony` target. |

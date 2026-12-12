@@ -256,6 +256,10 @@ The `station` keyword in `news` specifically requires a trade station and uses i
 09  station <station-id>, permission, <proxy>, <decision>.
 10  <id>, survey.
 11  <id>, probe, orbit <orbit-id>{, orbit <orbit-id>}.
+11  <id>, probe, stellium <stellium-id>.
+11  <id>, probe, star <star-id>.
+11  <id>, probe, ship <ship-id>.
+11  <id>, probe, colony <colony-id>.
 12  <id>, <qty>, check rebels.
 12  <id>, <qty>, convert rebels.
 12  <id>, <qty>, check for spies.
@@ -323,6 +327,10 @@ colony 12, build change, factory group 3, FCT-2.
 colony 12, mining, mine group 18, deposit 40.
 ship 31, probe, orbit 82, orbit 84, orbit 85.
 ship 31, probe, orbit 82, orbit 82. // two probes
+ship 31, probe, stellium 17.
+ship 31, probe, star 24.
+ship 31, probe, ship 45.
+ship 31, probe, colony 12.
 ship 88, move, orbit 23.
 ship 88, move, stellium 23.
 planet 437, name, "  New   Haven  ". // New Haven
@@ -336,6 +344,7 @@ Reject bare `FCT`, suffixed `CNW-2`, `FOOD-2` and `RSCH-2`, and entity reference
 Reject `colony 12, transfer, 100 METS, ship 12.` because the lot lacks a comma.
 Reject `colony 12, transfer, 0, METS, ship 12.` and `colony 12, transfer, 0.5, METS, ship 12.` because quantities must be positive integers.
 Reject `ship 31, survey.// comment` because the comment marker touches the terminator.
+Reject `ship 31, probe, ship 45, ship 46.` and `ship 31, probe, orbit 82, ship 45.` because only the orbit form accepts a list and every item in that list must be an orbit.
 
 ## 3. World and reports
 
@@ -384,10 +393,10 @@ Boundaries 99 → 1, 100 → 2.
 Apply only to fields marked approximate.
 Probe masses have no explicit approximation qualifier.
 
-**Decision** — Execute each probe occurrence in order, including repeated destinations, subject to sensor capacity.
+**Decision** — Probe orders accept a list of one or more `orbit` targets or a single `stellium`, `star`, `ship` or `colony` target.
+Only the orbit form accepts multiple targets, and every target in that list must be an orbit.
+Execute each probe occurrence in order, including repeated destinations, subject to sensor capacity.
 Each execution consumes one probe and records its own observation.
-Repetition is meaningful only for a ship or colony.
-**Open** — Should orders name ships and colonies directly, or only observe them through the existing orbit target?
 
 ### Activity report fields
 
@@ -800,10 +809,9 @@ Use unrounded totals before display rounding.
 Exclude ship GOLD wages, stock on hand and unpaid obligations.
 If consumption is zero, the ratio is undefined.
 Report N/A and avoid division by zero.
-**Decision** — At 0% rations the colony birth rate is 0%, overriding the usual minimum.
-**Open** — Does the same exception apply if a shortage leaves no food to consume despite a positive ration order?
+**Decision** — If a colony's ordered rations or actual available rations are under 20% (less than 0.05 FOOD per population unit), cap the colony birth rate at 0%, overriding the usual minimum, even if a rebellion occurs.
 
-- **Decision** — For colonies with positive rations and a defined S.O.L., divide the unrounded S.O.L. by four and treat the result as percentage points per quarter.
+- **Decision** — Otherwise, when both ordered and actual rations are at least 20%, divide the colony's unrounded S.O.L. by four and treat the result as percentage points per quarter.
   Clamp that percentage to 0.25%–2.5% without a land adjustment.
   Add `race_population * clamp(SOL / 4, 0.25, 2.5) / 100` to each race's UEM in phase 19.
   For example, 0.4881 / 4 = 0.122025 percentage points, so the minimum of 0.25% applies.
@@ -850,6 +858,7 @@ Report N/A and avoid division by zero.
   This does not set the rebel share of the population to 100% or guarantee a successful takeover.
   **Open** — The intended response is an immediate change of control so available food can be distributed before starvation.
   How does control pass, how does this interact with the militia threshold and phase 16, and who distributes the food?
+  Deferred to [ADR 0005](adrs/0005-zero-rations-and-rebellion.md) until normal rebellion is implemented.
   **Open** — Ration persistence.
 - Underpayment, underfeeding and especially starvation raise rebellion risk.
   Open-colony crowding also raises risk.
