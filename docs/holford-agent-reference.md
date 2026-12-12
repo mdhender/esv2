@@ -5,17 +5,22 @@ Line numbers refer to that file.
 Original copyright © 1978 Vern Holford.
 Owner listed as James Colombo.
 
-Use the phase number to locate an order and its effects.
+Use phase numbers to locate orders and their effects.
 Unmarked rules come from the manual.
-**Decision** marks project rulings dated 2026-12-12.
-Apply these ahead of conflicting manual text and historical reports.
-Section 11 contains the corrected report fixture.
-**Corrected** identifies a transcription or arithmetic repair.
-**Derived** identifies a consequence or inference.
-**Observed** identifies sample output or appendix behavior.
-**Open** identifies missing or conflicting behavior.
-Keep open decisions separate from rule assertions.
-Never infer initial inventories, parser aliases or visibility rights from a single sample report.
+
+- **Decision** marks project rulings dated 2026-12-12.
+  These override conflicting manual text and examples.
+- **Corrected** identifies a transcription or arithmetic repair.
+- **Derived** identifies a consequence or inference.
+- **Example** marks illustrative data or behavior.
+- **Open** identifies missing or conflicting behavior.
+  Keep open decisions separate from rule assertions.
+
+The sample turn report in lines 2103–2179 was written by hand.
+It provides no evidence of historical engine behavior.
+Use it to illustrate fields and to construct isolated examples with explicit assumptions.
+Never infer initial inventories, parser aliases, visibility rights or simulation rules from its contents.
+Section 11 separates calculations based on project decisions from checks on the sample’s internal consistency.
 
 ## 1. Turn execution and victory
 
@@ -209,7 +214,7 @@ Probe masses have no explicit approximation qualifier.
 
 ### Activity report fields
 
-**Observed** layout, with **Decision** corrections for fractional quantities, cadres and space.
+**Example** — Suggested layout based on the hand-written sample, with project decisions applied to fractional quantities, cadres and space.
 See sections 4, 6, 7 and 11 for calculations.
 
 | Section | Fields |
@@ -219,13 +224,13 @@ See sections 4, 6, 7 and 11 for calculations.
 | Totals | Base population, mass in MU, volume capacity, occupied and available volume, total and unused transport capacity, employed USK and PRO |
 | Flows | Fuel used by activity, resources mined, METS and NMTS used, FOOD consumed and produced, CNGD paid and produced |
 | Census | Base class totals inclusive of assignments. Show construction and authorized spy counts separately as assignments already included. Distinguish available labor from class totals |
-| Inventory | Stored non-assembly items, stored unassembled equipment, assembled equipment and structures. Show item, applicable TL and quantity |
+| Inventory | Stored non-assembly items, stored unassembled equipment, assembled equipment and structures. Show item, applicable TL and quantity. Distinguish available stock from material committed to production |
 | Mine groups | ID, count, TL, deposit ID, reserve, resource, yield |
-| Factory groups | ID, count, TL, product or research, WIP by completion fraction, completions and deliveries |
+| Factory groups | ID, count, TL, product or research, WIP by completion fraction, committed METS and NMTS, completions and deliveries |
 | Intelligence | Authorized spy results only. Survey planet, system, habitability, farmland, population and permitted deposit fields |
 
 **Open** — Survey masking criteria.
-The historical template shows 35 deposit positions.
+The hand-written sample shows 35 deposit positions.
 The planet limit is 40.
 Report labels such as FOD for FOOD, STUN for STU and population suffix -0 do not establish accepted order tokens.
 
@@ -299,6 +304,7 @@ No independent size cap.
 |---|---:|---:|---:|
 | Base population | See section 11 | 1 per population unit | 0 |
 | Stored items including unassembled structure | Full mass | Mass / 2 | 0 |
+| Factory work including stalled or ready lots | Full input mass | Input mass / 2 | 0 |
 | Assembled equipment other than structure | Full mass | Mass | 0 |
 | Assembled regular structure | 0.5 MU each | 0 | 1/k each |
 | Assembled light structure | 0.05 MU each | 0 | 1/k each |
@@ -309,17 +315,20 @@ Count each physical item in exactly one state.
 
 ```text
 capacity = (assembled_regular_count + assembled_light_count) / k
+stored_mass = free_storage_mass + factory_committed_mass
 occupied = base_population + assembled_nonstructural_mass + stored_mass / 2
 available = capacity - occupied
 ```
 
+For this equation, free storage excludes all amounts already counted in factory commitments.
+If the inventory balance includes reservations, use that inclusive balance directly.
 Retain negative available volume to expose a deficit.
 Life support capacity = `sum(t²)` population units, checked separately.
 Assembling 100 regular structural units on a ship preserves 50 MU, releases 25 stored volume and adds 10 capacity.
 Available space increases by 35.
 Disassembly must account for lost units and reduced capacity.
 
-**Open** — Gas giant moon colony type, WIP occupancy and handling of a capacity deficit after damage or disassembly.
+**Open** — Gas giant moon colony type and handling of a capacity deficit after damage or disassembly.
 
 ### Establishment and assembly
 
@@ -346,7 +355,8 @@ Source lines 441–494, 699–715, 1614–1643.
   Fuel = `t²/10 * fraction_used`.
   Limit deliveries by remaining destination volume and life support.
   **Open** — MU equivalents for technology, research and population, and fractional staffing.
-  The sample shows 400,000 capacity for 20,000 TL1 transports, versus 4,000,000 by rule.
+  **Corrected** — Use 4,000,000 MU for 20,000 TL1 transports at full capacity.
+  Disregard the sample’s 400,000 MU.
 - Every ship requires ≥1 space drive for orbit and combat.
   Mixed TL allowed.
   Only hyper engines perform jumps.
@@ -383,12 +393,15 @@ Automation replaces `t` unskilled units each in these three industries only.
 | FCT researching | `t` research points | Finish outstanding production first |
 
 Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
-**Observed** — Farms release one quarter of annual output each turn.
-125,000 FRM-1 → 3,125,000 food/turn, 125,000 PRO, 375,000 USK, 62,500 fuel.
-**Derived from report** — Mine output fits `units * 100*t/4 * yield_fraction`.
-100,000 MIN-1 at 20% → 500,000 fuel/turn.
-200,000 MIN-1 at 55% → 2,750,000 METS/turn.
-**Open** — Yield generation, depletion basis and exhaustion handling.
+
+- **Example** — The farm appendix distributes annual production evenly across four turns.
+  125,000 FRM-1 → 3,125,000 food/turn, 125,000 PRO, 375,000 USK, 62,500 fuel.
+- **Open** — The manual gives annual mine capacity but leaves deposit yield mechanics unspecified.
+  The hand-written example fits `units * 100*t/4 * yield_fraction`.
+  Treat this formula as a hypothesis.
+  - 100,000 MIN-1 at 20% → 500,000 fuel/turn.
+  - 200,000 MIN-1 at 55% → 2,750,000 METS/turn.
+  - Yield generation, depletion basis and exhaustion handling remain open.
 
 ### Factory labor per active unit
 
@@ -414,7 +427,7 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
   Five would be required at TL1.
   Production chart and throughput formula agree despite a conflicting example.
 - Manufacturing requires four quarters of work.
-  Track quantity by progress, deduct inputs from storage, preserve stalled WIP.
+  Track quantity by progress, reserve inputs from available storage, preserve stalled WIP.
   Resource, labor or fuel shortages affect all factory units in the colony regardless of product.
   A partially productive quarter advances only the supported quantity.
 - Change product via `build change` with `retool`.
@@ -422,21 +435,56 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
   Retooling takes ≥1 turn.
   Report readiness, then accept a new product order.
   Research uses `build change` with `research` after outstanding work.
-- **Open** — Main rules describe per-turn deductions.
-  The appendix charges materials once at batch start and releases completed stock next turn.
-  The historical report shows simultaneous 25%, 50% and 75% cohorts and quarterly deliveries.
-  For 250,000 FCT-1 producing CNGD, annual capacity is 8,333,333⅓ units and quarterly capacity is 2,083,333⅓.
-  The historical report displays 2,083,333 delivered.
-  Batch staggering, startup state, residue allocation and debit timing are unresolved.
+- **Example** — The hand-written report depicts simultaneous 25%, 50% and 75% cohorts.
+  For 250,000 FCT-1 producing CNGD, annual capacity is 8,333,333⅓ units and average quarterly capacity is 2,083,333⅓.
+  **Open** — Startup staggering, residue allocation and the exact delivery boundary outside the appendix fixture.
+
+### Factory material conservation
+
+**Decision** — Phase 2 reserves METS and NMTS for each new manufacturing lot.
+Keep its full input mass and stored volume throughout production.
+All factory products enter storage on delivery, including items that require no assembly.
+Research points are outside this material conversion.
+
+1. For quantity `q` and recipe `(M,N)`, reserve `q*M` METS and `q*N` NMTS once.
+   Remove these amounts from availability for other production, sales or transfers.
+   Include them in physical inventory exactly once.
+2. Advance progress without changing the reservation.
+   A 25% complete lot holds its entire input allocation.
+   If work stalls or splits, retain the reservation for each outstanding quantity.
+   Completed work awaiting delivery retains the same footprint.
+3. At delivery, replace the delivered share of the commitment with finished stock in one operation.
+   Compute the product’s stored volume from its own mass.
+   Release no raw materials back to available stock.
+   Do not charge inputs again.
+4. Handle assembly separately.
+   Stored structure contributes no capacity until assembled.
+   Track fuel consumption and unrelated flows separately from the material conversion.
+
+**Derived** — Every current recipe has `unit_mass = M + N`.
+Both inputs and outputs use the storage factor ½.
+Therefore, for any supported quantity, including fractional quantities,
+
+```text
+input_mass   = q*M + q*N             = q*unit_mass = output_mass
+input_volume = input_mass / 2        = output_mass / 2 = output_volume
+delta_mass   = delta_occupied_volume = delta_capacity = 0
+```
+
+Regression check — 10 regular structural units require 1 METS and 4 NMTS.
+The inputs, the work at any progress and the delivered structure each weigh 5 MU and occupy 2.5 volume.
+Only subsequent assembly changes occupied volume and capacity.
+Recheck the equality when adding a new recipe or storage rule.
 
 ### Shortage fixture from the appendix
 
 50,000 FCT-1 producing 125,000 MSS-2.
 **Corrected** — Each missile takes 4 METS and 4 NMTS.
-Charge 500,000 of each, 1,000,000 MU combined.
+Reserve 500,000 of each, 1,000,000 MU combined.
 Trace a single batch without new starts.
 Columns show end-of-turn quantities.
 Ready stock is awaiting delivery.
+Across all rows the undelivered work plus cumulative deliveries weigh 1,000,000 MU and occupy 500,000 volume, assuming no withdrawals.
 
 | Turn | Fuel | 25% | 50% | 75% | Ready | Delivered this turn |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -511,7 +559,7 @@ The fixture in section 11 displays four decimal places.
   Rate 0.25%–2.5% of total, increasing with unused habitable land and decreasing with standard of living.
   If UEM strictly exceeds 30% of total, convert 2% of UEM to USK.
   **Open** — Exact birth function.
-  Sample report shows 0% births.
+  The sample’s 0% births do not establish an exception to the stated minimum.
 - Draft trainees from USK.
   Allocate 1 PRO per 100 trainees.
   Graduate 5% of trainees to PRO per turn.
@@ -605,7 +653,7 @@ Preserve owner and origin for foreign activity reports.
 
 **Corrected** — D with `a` attacking and `d` foreign spies has baseline foreign losses `a/3` and attacker losses `d/6`, each varying by up to ±50%.
 The example `a=21, d=12` gives 7 foreign and 2 attacker losses, resolving a missing fraction.
-**Open** — Random distribution, foreign placement, targeting E against ships, report line selection and sample report code G.
+**Open** — Random distribution, foreign placement, targeting E against ships, report line selection and the meaning of the sample’s G column.
 Only A–F have defined actions.
 
 ## 10. Combat resolution
@@ -727,12 +775,14 @@ Randomize affected quantities.
    **Open** — Raid quantity, stalemates, multi-attacker ownership and exact ordering of simultaneous surrender, losses and capture.
 
 
-## 11. Corrected activity report fixture
+## 11. Worked examples and sample report checks
 
-Source lines 2103–2179, EC-5 turn 1, open colony 13.
-**Decision** — Replace the sample’s double-counted population, associated flows, group 06 output and manufacturing input totals with the values below.
-Use the printed census and inventory rows as independent snapshots.
-Reconstructing historical closing balances would require opening balances and transactions.
+Source lines 2103–2179, illustrative EC-5 turn 1, open colony 13.
+
+Use the census and manufacturing examples as separate calculation tests with the stated inputs.
+Apply project decisions to population, associated flows, group 06 output and manufacturing input totals.
+The sample combines inconsistent figures.
+Do not use it as a golden turn report.
 
 ### Census and vital statistics
 
@@ -778,7 +828,8 @@ The steady-state fixture does not determine startup scheduling or shortage prior
 **Derived** — Apply section 4 to the inventory as printed, using corrected ASW and FRM masses.
 Count grouped mines and factories once.
 Treat both storage headings as stored items.
-Exclude any additional WIP charge from this diagnostic subtotal.
+The table first totals the visible inventory rows.
+Reconcile factory commitments below before using the totals.
 
 | Inventory component | MU | Occupied volume |
 |---|---:|---:|
@@ -789,16 +840,29 @@ Exclude any additional WIP charge from this diagnostic subtotal.
 | 60,000,000 assembled regular structural units | 30,000,000 | 0 |
 | Base population | See assumption below | 15,900,000 |
 | Additional cadre counts | 0 | 0 |
-| Total excluding population mass | 97,929,432.6 | 42,889,716.3 |
+| Visible rows including population volume, excluding population mass | 97,929,432.6 | 58,789,716.3 |
 
-- Open colony capacity = 60,000,000.
-  Occupied including population = 58,789,716.3.
-  Available = **1,210,283.7** before any additional WIP occupancy.
-- **Assumption for this diagnostic only** — At 1 MU per 100 people, total mass including population is **113,829,432.6 MU** before any separate WIP mass.
-  The manual gives an approximate human weight equivalence.
-  The exact population mass rule remains open.
-- The printed mass and available space do not reconcile with these rows.
-  The discrepancy alone cannot establish how the historical engine treated structure.
-  Never count assembled structure as occupied space or charge material twice if already accounted for in WIP.
-- **Open** — Employment totals, transport capacity discrepancy, WIP accounting and zero births require independent resolution.
-  Do not use those printed totals as regression expectations.
+### Checking the sample stock columns
+
+**Derived** — The visible rows alone leave 1,210,283.7 volume out of 60,000,000.
+This is a subtotal.
+The sample does not identify whether resource quantities include commitments.
+
+For the corrected steady-state fixture, assume three full quarterly lots at 25%, 50% and 75%, with no separate ready lot.
+Their combined commitment is 4,250,000 METS and 7,750,000 NMTS, totaling 12,000,000 MU and 6,000,000 volume.
+The printed resource rows show 5,354,167 METS and 2,645,833 NMTS.
+
+- **If the printed balances include commitments**, the NMTS balance cannot cover the three lots.
+  Flag the snapshot as inconsistent.
+  Do not add the commitment a second time.
+- **If the printed balances are free stock**, include the unlisted commitments once.
+  Occupied volume = 64,789,716.3.
+  Available volume = −4,789,716.3.
+  This indicates a pre-existing capacity deficit under this interpretation.
+  Moving inputs into production creates no new occupancy.
+- **Diagnostic assumption** — At 1 MU per 100 people, visible mass is 113,829,432.6 MU, or 125,829,432.6 MU including commitments when printed stock is free.
+  Exact population mass remains open.
+
+The sample cannot establish a consistent closing inventory under these assumptions.
+Use the conservation equations for regression tests.
+Do not change the rules to match the sample’s balances, employment, transport capacity or zero births.
