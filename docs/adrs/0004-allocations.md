@@ -3,7 +3,8 @@
 Status: Accepted.
 
 An allocation cycle runs from phase 2 of one turn through phase 1 of the next.
-Existing cadres receive labor first in alphabetical order, while new drafts and disbands execute in file order later in the turn.
+Phase 2 allocates cadre labor, factory inputs, fuel and production labor in four successive waves.
+Each resource goes to eligible recipients by type and then seniority until the pool runs out.
 The [rules reference](../holford-agent-reference.md#allocation-cycle) governs execution.
 Preserve the census, standing totals by cadre type and actual staffing separately across turns.
 
@@ -15,7 +16,7 @@ It takes no player orders and has its own stage snapshot.
 | Phase | Effect on allocations |
 |---|---|
 | 1 | Apply combat losses before rebuilding. |
-| 2 | Expire temporary work, release allocations and staff existing cadres before other activities. |
+| 2 | Expire temporary work, release allocations and run all four waves. |
 | 3–8 | Establish, disassemble, change production, transfer and assemble. |
 | 9–13 | Handle markets, surveys, probes, espionage and movement. |
 | 14 | Process new drafts and disbands in orders-file order. |
@@ -72,14 +73,30 @@ Release the previous cycle's labor and material allocations while preserving the
 Recompute availability from the census and storage after losses and consumption.
 Materials inside factory work in progress (WIP) are already outside storage.
 
-Staff existing cadres first, then allocate the remaining resources to continuing activities.
-Give each as much as its requirements and the remaining pools permit.
-Record the allocation and shortfall separately.
+Finish each resource pass across the entity before starting the next.
+For example, every factory group gets its turn at METS before any group draws NMTS.
+
+| Wave | Resource passes | Eligible recipients in priority order |
+|---:|---|---|
+| 1 | Cadre labor | CNW, SPY, TRN including instructors |
+| 2 | METS, then NMTS | Factories |
+| 3 | FUEL | Farms, mines, factories |
+| 4 | Remaining labor | Farms, mines, factories |
+
+Both labor waves follow `AUT`, `USK`, `SLD`, `PRO` order and skip ineligible assignments.
+Only production groups can use AUT, and each AUT replaces its TL in USK demand before the USK pass.
+Cadres still require their [specified native classes](0003-population-and-race.md#3-allocation-pools-separate-census-from-availability).
+
+Within each production type, satisfy the lowest group ID first, then offer the remainder to the next ID.
+Record each resource's allocation and shortfall separately.
+An unmet requirement in a later pass does not reopen an earlier pass.
 The next cycle retries the entire effective requirement, including any unstaffed portion.
 
-## 6. Existing cadres draw in alphabetical order
+## 6. Shortages follow resource and recipient order
 
-At each entity, rebuild `CNW` first, `SPY` second and `TRN` last, including the instructors needed for training.
+### Existing cadres draw in alphabetical order
+
+For each labor resource, visit eligible cadres in `CNW`, `SPY`, `TRN` order, including the instructors needed for training.
 `RBL` is a percentage, so it makes no claim on labor.
 Draft age and order IDs have no effect on this pass.
 One standing quantity per type suffices even when several drafts and disbands contributed to it.
@@ -94,27 +111,27 @@ The spies were established first, but the construction workers draw first in pha
 | 500 TRN | 5 | 0 | 5 |
 
 With 1200 PRO, the shortage does not cancel the remaining 400 SPY or the 500 TRN.
+The SLD pass already reserved 900 soldiers, even though only 500 spies can operate.
 With 1605 PRO next cycle, all three requirements can be met.
-Factory, farming and mining groups draw after existing cadres and retain their lower-group-ID-first priority.
 
 ### Fuel priority and factory shortages
 
-The [production rules](../holford-agent-reference.md#6-production-research-and-technology) give farms and mines first claim on fuel, even ahead of an older factory group.
-The [shortage example](../holford-agent-reference.md#shortage-fixture-from-the-appendix) shows how a single group advances half its work on half fuel.
-The remainder stalls with its materials intact.
-That example cannot tell us how multiple factory groups share a shortage.
+Suppose a colony enters wave 3 with 170 FUEL.
+Farm 40 draws before mine 12, and both draw before factory 3 despite its lower ID.
 
-Suppose two factory groups each need 100 FUEL and 120 FUEL remain after farms and mines.
-Both have enough labor and materials.
+| Recipient | FUEL required | FUEL allocated | FUEL left |
+|---|---:|---:|---:|
+| Farm 40 | 30 | 30 | 140 |
+| Mine 12 | 20 | 20 | 120 |
+| Factory 3 | 100 | 100 | 20 |
+| Factory 8 | 100 | 20 | 0 |
 
-| Possible interpretation | Older group | Newer group |
-|---|---:|---:|
-| Allocate by group ID until fuel runs out | 100 FUEL | 20 FUEL |
-| Apply the same operating percentage across the colony | 60 FUEL | 60 FUEL |
+The two factories receive 100 and 20 FUEL rather than 60 each.
+Phase 21 advances only the work each group can support and preserves unfinished lots as [stalled WIP](../holford-agent-reference.md#shortage-fixture-from-the-appendix).
 
-**Open**: Which result should phase 2 record and phase 21 honor?
-Does the same policy apply to labor and raw materials when groups need different inputs?
-Neither example changes the allocation rules.
+The waves can leave usable stock tied up.
+If farms and mines take all remaining PRO in wave 4, neither factory can operate despite its fuel and material allocations.
+The allocator does not go back and reclaim those resources or optimize total production.
 
 ## 7. Factory WIP owns its materials
 
@@ -188,11 +205,12 @@ Use the normal phase 2 allocator to initialize the allocations carried into turn
 The generator supplies setup data and default orders while the engine owns the allocation rules.
 Preserve the resulting commitments and allocations in the initial snapshot.
 
-## 12. Decisions and remaining boundaries
+## 12. Allocation decisions
 
 | Question | Decision |
 |---|---|
-| What sets priority? | Existing CNW, SPY and TRN in that order, then other work. |
+| What sets priority? | Wave, resource pass, recipient type, then ascending group ID within each production type. |
+| How do groups share shortages? | Each takes up to its requirement in order. No proportional split or redistribution across waves. |
 | Does phase 2 release WIP? | No, its materials belong to the factory group. |
 | What does factory damage destroy? | Only WIP beyond surviving capacity, least complete first, including its inputs. |
 | Do existing cadres return? | Yes, rebuild outstanding commitments automatically. |
@@ -201,5 +219,3 @@ Preserve the resulting commitments and allocations in the initial snapshot.
 | When does temporary work expire? | At the start of the next phase 2. |
 | Where does allocation run? | In its own numbered phase after combat and before establishment. |
 | How does the first turn get allocations? | Turn 0 runs the same allocator and creates default survey orders. |
-
-**Open**: How do [colony-wide factory shortages](#fuel-priority-and-factory-shortages) interact with group allocations?

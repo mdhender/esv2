@@ -87,14 +87,30 @@ Phases 20 and 21 use the current turn's allocations.
 Carry them through the next turn's phase 1 and apply combat deaths before rebuilding.
 Preserve both values through rollover and restore.
 
-1. Expire temporary assignments, including survey and transport work, at the start of phase 2.
-2. Release labor and material allocations while preserving standing commitments and factory-owned WIP.
-   Rebuild available pools from actual surviving population and storage, without adding back consumed or lost resources.
-3. Staff pre-existing cadres first, in alphabetical order: `CNW`, `SPY`, then `TRN` including instructors.
-   Use each entity's standing total by cadre type, regardless of draft age or order ID.
-   Staff as much as possible and retry the full outstanding requirement next cycle.
-4. Allocate remaining resources to continuing activities.
-   Factory, farming and mining groups draw in ascending group ID order.
+At the start of phase 2, expire temporary assignments, including survey and transport work.
+Release previous allocations while preserving standing commitments and factory-owned WIP.
+Rebuild available pools from surviving population and storage without crediting consumed or lost resources.
+
+**Decision** — Complete each allocation wave across the entity before starting the next.
+Within a wave, finish each resource pass before moving to the next resource.
+
+| Wave | Allocate to | Resource order |
+|---:|---|---|
+| 1 | Existing cadres, including instructors | Labor |
+| 2 | Factory groups | METS, then NMTS |
+| 3 | Production groups | FUEL |
+| 4 | Production groups | Remaining labor |
+
+Process labor in the order `AUT`, `USK`, `SLD`, `PRO`, skipping ineligible resources.
+Automation replaces only USK in farming, mining and manufacturing.
+The pass order does not let one population class substitute for another.
+
+For each resource, serve eligible recipients in this order: cadres, farms, mines, factories.
+Use the standing cadre totals in `CNW`, `SPY`, `TRN` order regardless of draft age or order ID.
+Within each production type, lower group IDs take priority, even if a different type has an older group.
+Give each recipient as much of its requirement as the remaining pool permits before serving the next.
+Never prorate a shortage or redistribute an earlier allocation to compensate for a later shortfall.
+Retry the full outstanding requirement next cycle.
 
 **Decision** — Execute new drafts and disbands together in phase 14, in the order they appear in the player's orders file.
 Apply each change before the next order, including any personnel it releases.
@@ -559,7 +575,7 @@ Source lines 441–494, 699–715, 1614–1643.
 
 Source lines 348–405, 536–668, 1839–1851, 1899–2012, 2103–2179.
 Production TL range 1–10.
-Allocate fuel to farms and mines before factories.
+Allocate fuel to farms first, then mines, then factories under the [allocation cycle](#allocation-cycle).
 Orbiting colonies in orbits 1–5 pay zero farm and factory fuel.
 Automation replaces `t` unskilled units each in these three industries only.
 
@@ -608,9 +624,8 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
   Production chart and throughput formula agree despite a conflicting example.
 - Manufacturing requires four quarters of work.
   Track quantity by progress, reserve inputs from available storage, preserve stalled WIP.
-  Resource, labor or fuel shortages affect all factory units in the colony regardless of product.
-  **Decision** — Allocate resources by group seniority after existing cadres in phase 2.
-  **Open** — How colony-wide production shortages interact with the group allocations established in phase 2.
+  **Decision** — Phase 21 uses each group's phase 2 allocations, with no colony-wide proportional reduction.
+  All products compete for shared resources by factory group ID.
   A partially productive quarter advances only the supported quantity.
 - Change product via `build change` with `retool`.
   Finish WIP first.
@@ -733,11 +748,13 @@ Apply the ship passenger exceptions below.
 ```text
 max_new_CNW = min(free_PRO, free_USK)
 max_new_spies = min(free_PRO, free_SLD)
-reserved_PRO_for_cadres = CNW + spies + instructors
-reserved_USK_for_cadres = CNW + TRN
-reserved_SLD_for_cadres = spies
+required_PRO_for_cadres = CNW + spies + instructors
+required_USK_for_cadres = CNW + TRN
+required_SLD_for_cadres = spies
 ```
 
+Track actual allocations by class during the [allocation cycle](#allocation-cycle).
+For example, a shortage of PRO can limit active spies after the SLD pass has already reserved soldiers.
 Subtract all allocations, including other work, from the native census to find each free pool.
 Recompute availability after each allocation.
 **Example** — Drafting 500 TRN from 1500 USK and 1000 PRO allocates 500 students and 5 instructors for the turn.
