@@ -42,7 +42,9 @@ Technology trades still omit quantity because they do not transfer a lot.
 ## 3. Every object reference carries its type
 
 Requiring types only in ambiguous positions shortened some orders but made the spelling of a reference depend on the verb.
-Always use a [typed ID](../glossary.md), including for the actor and every member of a list.
+Use a [typed ID](../glossary.md) for the actor and every object reference except deposits.
+For deposits, use `deposit` followed by the number on the acting colony's planet.
+For example, `deposit 7` on two different planets identifies two different deposits.
 This keeps the same object recognizable across orders and prevents ID collisions from changing the interpretation.
 
 ```text
@@ -121,8 +123,8 @@ The parser rejects the extra terminator in the last example.
 | Quantity | Exact number | Which actions require whole units or prohibit zero? |
 | Price | Exact number | Strictly positive for all trades. |
 | Wage | Exact number | Zero or more, no cap. |
-| Percentage | Integer followed by `%` | Rations cannot exceed 250%. The ration minimum and combat limits remain open. |
-| Group and deposit references | Typed integers | All groups share one increasing game-wide sequence. Deposit ID scope remains open. |
+| Percentage | Integer followed by `%` | Rations range from 0% through 250% inclusive. Combat limits remain open. |
+| Group and deposit references | Typed integers | Group IDs are game-wide. Deposit numbers range from 1 through 40 on each planet. |
 
 Keep exact values through parsing and resolution.
 An exact decimal input policy does not settle the representation of repeating fractions produced by game calculations.
@@ -186,7 +188,7 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 3 | Set up | 1 | Builder retention syntax remains open. |
 | 4 | Disassemble | 1 | The item determines whether a group target is required. |
 | 5 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
-| 6 | Mining | 1 | Deposit ID scope remains open. |
+| 6 | Mining | 1 | Use the group ID and the planet-local deposit number. |
 | 7 | Transfer | 1 | Require one comma-separated lot and a typed recipient. |
 | 8 | Assemble | 1 | Clarify group creation versus extension. |
 | 9 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
@@ -195,7 +197,7 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 12 | Espionage | 6 | Quantity precedes the verb. |
 | 13 | Move | 2 | Distinguish orbit and Stellium destinations. |
 | 14 | Draft, disband | 2 | Apply each order before the next, regardless of cadre type. |
-| 15 | Pay, ration | 2 | Pay USK, PRO or SLD. The minimum ration percentage remains open. |
+| 15 | Pay, ration | 2 | Pay USK, PRO or SLD. Accept 0% through 250% rations. |
 | 18 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
 | 22 | News | 2 | Distinguish planet and station destinations. |
 | | Total | 39 | |
@@ -243,5 +245,6 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 13 | Identity | Reserve zero for absence and reference only objects existing at submission. |
 | 14 | Groups | Generate IDs from one increasing game-wide sequence without reuse. |
 | 15 | Technology and trade | Require TL 1–10 and strictly positive prices. |
-| 16 | Pay and rations | Allow uncapped nonnegative wages for USK, PRO and SLD and cap rations at 250%. |
+| 16 | Pay and rations | Allow uncapped nonnegative wages for USK, PRO and SLD and rations from 0% through 250%. |
 | 17 | Recovery | Report errors outside the engine, resume after a period and newline, and reject incomplete setups in full. |
+| 18 | Deposits | Use the planet-local deposit number (1–40) in orders. Reports normally hide internal deposit IDs. |

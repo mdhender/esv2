@@ -135,13 +135,16 @@ See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
   Consume a period as part of a number only between digits.
   Tokenize `1.` as `<number:1> <period>` and `1.0.` as `<number:1.0> <period>`.
   Reject `.1`, signs and exponents in numeric fields.
-- Write every object reference as its type and integer ID separated by a space, even in a single-type field or repeated list.
+- Write every object reference as its type and integer ID separated by a space, except that deposits use a planet-local number in place of the ID.
+  Include the type even in a single-type field or repeated list.
   Reject bare IDs, incorrect types and display locations.
   Reserve ID 0 for an absent value.
   Orders may reference only objects that already exist when submitted, never objects created later that turn.
   All group types share one increasing game-wide ID sequence.
   Never reuse a group ID.
-  **Open** — Scope of the deposit ID sequence.
+- Write `deposit <deposit-no>` with a number from 1 through 40 inclusive.
+  Resolve the number only on the acting colony's planet.
+  Different planets can have the same deposit number.
 - Accept orders in any phase order and group them by execution phase, preserving their relative order within each phase of the submission.
   Do not skip an order because it precedes an earlier phase in the input.
   This does not determine priority between players or change simultaneous resolution.
@@ -220,7 +223,7 @@ The `station` keyword in `news` specifically requires a trade station and uses i
 03  set up, <kind>, <source>, transfer, <lot>{, <lot>}, end.
 04  <id>, disassemble, <lot>[, <group-target>].
 05  <id>, build change, factory group <group-id>, <product-or-action>.
-06  <id>, mining, mine group <group-id>, deposit <deposit-id>.
+06  <id>, mining, mine group <group-id>, deposit <deposit-no>.
 07  <source>, transfer, <lot>, <recipient>.
 08  <id>, assemble, <lot>[, <group-target>].
 09  <id>, buy, <qty>, <item>, <price>.
@@ -271,7 +274,7 @@ The `station` keyword in `news` specifically requires a trade station and uses i
 - **Decision** — Use `SHP`, `OSC`, `ESC` or `EOC` for the [entity type](#sites-and-setup) in `set up`.
   The explicit `trade station` setup designation creates an `EOC` dedicated to trade.
   Refer to existing entities by typed ID, e.g. `ship 88` or `colony 12`.
-- `group-target` required for factories (product code) and mines (`deposit <deposit-id>`), absent otherwise.
+- `group-target` required for factories (product code) and mines (`deposit <deposit-no>`), absent otherwise.
   `product-or-action` = product, `research` or `retool`.
   `decision` = `granted` or `denied`.
 - **Decision** — Orders identify Stellia, Stars, orbits and planets by integer ID, never by display location.
@@ -295,7 +298,7 @@ colony 12, transfer, 5, UEM, ship 12. // own race
 colony 12, transfer, 5, UEM-0, ship 12. // same population as UEM
 colony 12, transfer, 5, UEM-14, ship 12. // Race 14
 colony 12, build change, factory group 3, FCT-2.
-colony 12, mining, mine group 18, deposit 92.
+colony 12, mining, mine group 18, deposit 40.
 ship 31, probe, orbit 82, orbit 84, orbit 85.
 ship 88, move, orbit 23.
 ship 88, move, stellium 23.
@@ -347,7 +350,7 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
 | Automatic entry | Ship sensors entering a Stellium | Planet count, types, orbits |
 | Automatic local | Sensors on ship or colony | Orbiting ship and colony counts, approximate individual masses and approximate production unit count per orbiting colony |
 | Probe | Same Stellium, capacity `sum(sensor TL)` per turn | Counts, IDs and masses by ship, orbiting colony and surface colony. Deposit count, types and approximate quantities. Habitability |
-| Survey | At target planet, one transport and one professional for one turn | Deposit count, locations, types and exact quantities |
+| Survey | At target planet, one transport and one professional for one turn | Deposit count, numbers, locations, types and exact quantities |
 
 Approximation for nonnegative integer `x` = `0` for 0–9, otherwise `floor(log10(x))`.
 Boundaries 99 → 1, 100 → 2.
@@ -367,9 +370,12 @@ See sections 4, 6, 7 and 11 for calculations.
 | Flows | Fuel used by activity, resources mined, METS and NMTS used, FOOD consumed and produced, CNGD paid and produced |
 | Census | Native base classes and foreign UEM by race, inclusive of allocations. Show available labor, construction workers, authorized spies, trainees and instructors without adding allocations to the census |
 | Inventory | Stored non-assembly items, stored unassembled equipment, assembled equipment and structures. Show item, applicable TL and quantity. Distinguish available stock from material committed to production |
-| Mine groups | ID, count, TL, deposit ID, reserve, resource, yield |
+| Mine groups | ID, count, TL, deposit number on the colony's planet, reserve, resource, yield |
 | Factory groups | ID, count, TL, product or research, WIP by completion fraction, committed METS and NMTS, completions and deliveries |
 | Intelligence | Authorized spy results only. Survey planet ID and location, Stellium ID and coordinates, habitability, farmland, population and permitted deposit fields |
+
+**Decision** — Player reports normally hide internal deposit IDs.
+When identifying a deposit, show its number in the context of its planet.
 
 **Open** — Survey masking criteria.
 The hand-written sample shows 35 deposit positions.
@@ -791,8 +797,10 @@ The fixture in section 11 displays four decimal places.
   For actual per-unit ration `R < 1/16`, starvation fraction = `(1/16-R)/(1/16)`.
   At 25% ration the formula gives zero loss.
   At 20% ration, `R = 0.05` and loss = 20%.
-  **Decision** — Ration orders cannot exceed 250%.
-  **Open** — Minimum order percentage and ration persistence.
+  **Decision** — Accept integer ration percentages from 0% through 250% inclusive.
+  At 0%, `R = 0` and the starvation fraction is 100%.
+  **Open** — Should ordering 0% rations trigger immediate rebellion before starvation takes effect, regardless of the normal rebellion threshold?
+  **Open** — Ration persistence.
 - Underpayment, underfeeding and especially starvation raise rebellion risk.
   Open-colony crowding also raises risk.
   At H=1 the planet threshold is 10,000,000 population units.

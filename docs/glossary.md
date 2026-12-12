@@ -1,6 +1,8 @@
 # Empyrean Challenge | Glossary
 
 - **Cluster**: All the Stellia in one game.
+- **Deposit No.**: A number from 1 through 40 identifying a deposit only on its planet.
+  Players use this number in orders and normally do not see the internal deposit ID.
 - **Entity**: A ship (`SHP`), Open-Air Surface Colony (`OSC`), Enclosed Surface Colony (`ESC`) or Enclosed Orbital Colony (`EOC`).
   A trade station is an `EOC` dedicated to trade.
 - **ID**: A positive, increasing integer unique within an object kind for the life of the game.
@@ -14,7 +16,7 @@
 - **Stellium** (plural **Stellia**): A group of 1–5 Stars at a single coordinate.
   This is what the original rules call a “system” or “star system.”
 - **Typed ID**: An object type followed by a space and its integer ID, e.g. `planet 437`.
-  Every object reference in an [order](holford-agent-reference.md#2-order-language) requires a typed ID.
+  [Orders](holford-agent-reference.md#2-order-language) use typed IDs except for deposits, which use `deposit` followed by the planet-local number.
 
 **Example**: Stars A and B at `04/12/09` belong to one Stellium in the Cluster.
 Orbit 4 around Star A is at `04/12/09/A4` and orbit 4 around Star B is at `04/12/09/B4`.
