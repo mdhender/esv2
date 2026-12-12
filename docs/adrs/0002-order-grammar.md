@@ -122,7 +122,7 @@ The parser rejects the extra terminator in the last example.
 |---|---|---|
 | Object ID | Typed integer | Positive only. Go's zero value means no object. |
 | Technology level | Integer | 1 through 10 inclusive. |
-| Quantity | Integer for buy and sell | Must other orders also use whole quantities? Which prohibit zero? |
+| Quantity | Positive integer | Every `<qty>` must be at least 1, including each setup lot. |
 | Price | Integer or decimal | Strictly positive. Round the lot total up to whole GOLD after multiplication. |
 | Wage | Integer or decimal | Zero or more, no cap. Round the rate up to a multiple of 0.125 CNGD. |
 | Percentage | Integer followed by `%` | Rations 0%–250%, combat 1%–100%, inclusive. |
@@ -196,7 +196,7 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 8 | Assemble | 1 | Match factories by product, mines by deposit number and farms by farm TL. |
 | 9 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
 | 10 | Survey | 1 | The actor identifies the site. |
-| 11 | Probe | 1 | Type each orbit; duplicate handling remains open. |
+| 11 | Probe | 1 | Execute repeated targets separately in order, subject to sensor capacity. |
 | 12 | Espionage | 6 | Quantity precedes the verb. |
 | 13 | Move | 2 | Distinguish orbit and Stellium destinations. |
 | 14 | Draft, disband | 2 | Apply each order before the next, regardless of cadre type. |
@@ -209,6 +209,13 @@ Diplomacy takes place outside the game and requires no order syntax.
 The GM introduces players who both agree to exchange messages.
 This does not change market or station news.
 Submission metadata belongs in CLI documentation and adds no header production to the order language.
+
+### Repeated probes consume capacity separately
+
+With two probes available, `ship 31, probe, orbit 82, orbit 82.` uses both and records two observations.
+Keep both occurrences even if the observations agree.
+Repetition is meaningful only for a ship or colony.
+**Open**: The current grammar accepts orbits only. Should it also accept a ship or colony as a direct target?
 
 ### Assembly selects a group without a group ID
 
@@ -267,3 +274,5 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 20 | Trade and pay | Require whole buy and sell quantities. Round lot totals up to whole GOLD and wage rates up to eighths of CNGD. |
 | 21 | Combat | Require 1% through 100% inclusive. |
 | 22 | Assembly | Extend by product, deposit number or farm TL. Never mix TLs in a mine or farm group. |
+| 23 | Quantities | Require positive integers for all order quantities. Prices, wages and percentages have separate rules. |
+| 24 | Probes | Preserve every occurrence of a target, including duplicates. |

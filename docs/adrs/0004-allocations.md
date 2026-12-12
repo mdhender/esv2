@@ -97,6 +97,25 @@ With 1200 PRO, the shortage does not cancel the remaining 400 SPY or the 500 TRN
 With 1605 PRO next cycle, all three requirements can be met.
 Factory, farming and mining groups draw after existing cadres and retain their lower-group-ID-first priority.
 
+### Fuel priority and factory shortages
+
+The [production rules](../holford-agent-reference.md#6-production-research-and-technology) give farms and mines first claim on fuel, even ahead of an older factory group.
+The [shortage example](../holford-agent-reference.md#shortage-fixture-from-the-appendix) shows how a single group advances half its work on half fuel.
+The remainder stalls with its materials intact.
+That example cannot tell us how multiple factory groups share a shortage.
+
+Suppose two factory groups each need 100 FUEL and 120 FUEL remain after farms and mines.
+Both have enough labor and materials.
+
+| Possible interpretation | Older group | Newer group |
+|---|---:|---:|
+| Allocate by group ID until fuel runs out | 100 FUEL | 20 FUEL |
+| Apply the same operating percentage across the colony | 60 FUEL | 60 FUEL |
+
+**Open**: Which result should phase 2 record and phase 21 honor?
+Does the same policy apply to labor and raw materials when groups need different inputs?
+Neither example changes the allocation rules.
+
 ## 7. Factory WIP owns its materials
 
 When phase 21 starts a lot, move its METS and NMTS out of storage into that factory group's WIP.
@@ -153,7 +172,7 @@ Reconcile the resulting resource pools in phase 2.
 
 ## 10. Snapshots must preserve the allocation cycle
 
-The [event sourcing proposal](0001-event-sourcing-analysis.md) must distinguish a disband from an allocation shortfall if adopted.
+The [authoritative event log](0001-event-sourcing-analysis.md) must distinguish a disband from an allocation shortfall.
 Preserve standing cadre totals, production group IDs, actual allocations, temporary assignments, census, inventory and factory-owned WIP.
 Retain enough information to apply later losses without counting earlier deaths twice.
 Replay must restore the recorded allocations at the saved phase, even when they exceed the current census.
@@ -183,4 +202,4 @@ Preserve the resulting commitments and allocations in the initial snapshot.
 | Where does allocation run? | In its own numbered phase after combat and before establishment. |
 | How does the first turn get allocations? | Turn 0 runs the same allocator and creates default survey orders. |
 
-**Open**: How do colony-wide factory shortages interact with group allocations?
+**Open**: How do [colony-wide factory shortages](#fuel-priority-and-factory-shortages) interact with group allocations?

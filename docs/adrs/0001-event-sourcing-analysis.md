@@ -2,13 +2,12 @@
 
 Date: 2026-12-12
 
-Status: Sequential resolution, replayable tie breakers and log-only reporting accepted.
-Using events as the authoritative history for state recovery remains proposed pending a prototype.
+Status: Accepted.
 
-**Recommendation**: Use event sourcing with an in-memory state model and snapshots at every stage.
-Make events the authoritative history after setup without requiring the engine to operate directly on an event stream.
+**Decision**: Recover from the authoritative turn 0 snapshot and committed event logs after setup.
+Later snapshots accelerate loading and can be rebuilt from that history.
 
-This record preserves the reasoning behind the [event sourcing proposal](../event-sourcing.md).
+This record preserves the reasoning behind the [event sourcing design](../event-sourcing.md).
 The [Holford agent reference](../holford-agent-reference.md) governs the game rules.
 Examples here illustrate the design and do not settle open rules, interfaces or file formats.
 
@@ -51,7 +50,7 @@ The third approach best fits the requirement to restore any stage and explain wh
 Event sourcing does not require an event-driven engine.
 A synchronous Go library can work with game objects and produce events without a message broker, event bus, background workers, distributed transactions or a CQRS framework.
 
-## 3. Proposed architecture
+## 3. Architecture
 
 ```text
                          CLI
@@ -389,12 +388,10 @@ Exercise a random choice followed by another draw after recovery.
 Check that missing logs are detected and interrupted writes leave the previous stage usable.
 Measure storage and replay costs alongside correctness.
 
-## Recommendation
+## Implementation boundary
 
 Use one JSON store per game, an authoritative turn 0 snapshot, append-only event logs partitioned by turn and stage, and a complete snapshot after every stage.
 Keep the engine in memory with separate resolution and application operations, deterministic randomness and report inputs that preserve historical observations.
 Keep generators, storage, recovery and execution orchestration outside the engine.
 
-The store should be event-sourced and the engine should produce and apply events while resolving the game against an ordinary in-memory model.
-Adopt this design only if the prototype demonstrates faithful recovery and useful explanations at an acceptable cost.
-If replayable events prove too costly, use authoritative stage snapshots and retain all events needed for reporting and diagnostics, giving up reconstruction from events.
+Use the prototype to verify recovery and measure costs before fixing engine interfaces and storage formats.

@@ -136,9 +136,9 @@ See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
 - Commas separate fields outside strings and comments and never group digits.
   Each `<lot>` is `<qty>, <item>` with a mandatory comma.
 - Use unsigned decimal digits for integers.
-  Buy and sell quantities must be whole numbers.
+  Every `<qty>` in a player order must be a positive whole number, including each lot in a setup transfer.
   Prices and wages accept integers or decimals with digits on both sides of the decimal point.
-  **Open** — Confirm whether all other order quantities must be whole and which orders prohibit zero quantities.
+  Wages and ration percentages may still be zero.
   Consume a period as part of a number only between digits.
   Tokenize `1.` as `<number:1> <period>` and `1.0.` as `<number:1.0> <period>`.
   Reject `.1`, signs and exponents in numeric fields.
@@ -306,6 +306,7 @@ colony 12, transfer, 5, UEM-14, ship 12. // Race 14
 colony 12, build change, factory group 3, FCT-2.
 colony 12, mining, mine group 18, deposit 40.
 ship 31, probe, orbit 82, orbit 84, orbit 85.
+ship 31, probe, orbit 82, orbit 82. // two probes
 ship 88, move, orbit 23.
 ship 88, move, stellium 23.
 planet 437, name, "  New   Haven  ". // New Haven
@@ -317,6 +318,7 @@ news, station 437, "Selling fuel.".
 Reject `88, move, orbit 23.` and `ship 88, move, 23.` because each omits a required type.
 Reject bare `FCT`, suffixed `CNW-2`, `FOOD-2` and `RSCH-2`, and entity references such as `ship 88-2`.
 Reject `colony 12, transfer, 100 METS, ship 12.` because the lot lacks a comma.
+Reject `colony 12, transfer, 0, METS, ship 12.` and `colony 12, transfer, 0.5, METS, ship 12.` because quantities must be positive integers.
 Reject `ship 31, survey.// comment` because the comment marker touches the terminator.
 
 ## 3. World and reports
@@ -365,6 +367,11 @@ Approximation for nonnegative integer `x` = `0` for 0–9, otherwise `floor(log1
 Boundaries 99 → 1, 100 → 2.
 Apply only to fields marked approximate.
 Probe masses have no explicit approximation qualifier.
+
+**Decision** — Execute each probe occurrence in order, including repeated destinations, subject to sensor capacity.
+Each execution consumes one probe and records its own observation.
+Repetition is meaningful only for a ship or colony.
+**Open** — Should orders name ships and colonies directly, or only observe them through the existing orbit target?
 
 ### Activity report fields
 
@@ -776,9 +783,10 @@ Use unrounded totals before display rounding.
 Exclude ship GOLD wages, stock on hand and unpaid obligations.
 If consumption is zero, the ratio is undefined.
 Report N/A and avoid division by zero.
-**Open** — Colony birth rate when food consumption is zero and S.O.L. is undefined.
+**Decision** — At 0% rations the colony birth rate is 0%, overriding the usual minimum.
+**Open** — Does the same exception apply if a shortage leaves no food to consume despite a positive ration order?
 
-- **Decision** — For colonies, divide the unrounded S.O.L. by four and treat the result as percentage points per quarter.
+- **Decision** — For colonies with positive rations and a defined S.O.L., divide the unrounded S.O.L. by four and treat the result as percentage points per quarter.
   Clamp that percentage to 0.25%–2.5% without a land adjustment.
   Add `race_population * clamp(SOL / 4, 0.25, 2.5) / 100` to each race's UEM in phase 19.
   For example, 0.4881 / 4 = 0.122025 percentage points, so the minimum of 0.25% applies.
@@ -820,10 +828,11 @@ Report N/A and avoid division by zero.
   At 25% ration the formula gives zero loss.
   At 20% ration, `R = 0.05` and loss = 20%.
   **Decision** — Accept integer ration percentages from 0% through 250% inclusive.
-  At 0%, `R = 0` and the starvation fraction is 100%.
+  If no food is distributed, `R = 0` and the starvation fraction is 100%.
   **Decision** — Provisionally, ordering 0% rations sets the chance of rebellion to 100%.
   This does not set the rebel share of the population to 100% or guarantee a successful takeover.
-  **Open** — Does the rebellion occur immediately or in phase 16, how does it interact with the militia threshold, and when does starvation take effect relative to it?
+  **Open** — The intended response is an immediate change of control so available food can be distributed before starvation.
+  How does control pass, how does this interact with the militia threshold and phase 16, and who distributes the food?
   **Open** — Ration persistence.
 - Underpayment, underfeeding and especially starvation raise rebellion risk.
   Open-colony crowding also raises risk.

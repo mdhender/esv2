@@ -1,11 +1,11 @@
 # Empyrean Challenge | Event sourcing
 
-**Proposal**: Keep an authoritative turn 0 snapshot and an append-only log of resolved events for each subsequent stage.
+**Decision**: The turn 0 snapshot and append-only logs of committed events for subsequent stages are authoritative for recovery.
 Run the engine against an in-memory model and save a complete snapshot after each stage.
 Validate this design with a prototype before committing to engine interfaces or storage formats.
 
 The [Holford agent reference](holford-agent-reference.md) governs game behavior.
-This proposal uses one phase per stage as an example and leaves open rules unresolved.
+This design uses one phase per stage as an example and leaves open rules unresolved.
 
 ## 1. Why keep both events and snapshots?
 
@@ -201,6 +201,4 @@ Run the next stage from both versions and compare events and resulting states.
 Also repeat execution from identical inputs, test allocation after deletion and reload, and exercise a random decision followed by another random draw.
 Verify that a missing snapshot can be rebuilt and that a missing event log is detected.
 
-Adopt event sourcing if these checks demonstrate faithful recovery and the history explains outcomes at an acceptable cost.
-If maintaining replayable events proves too expensive, keep authoritative stage snapshots and retain the events needed for reporting and diagnostics.
-That alternative gives up reconstruction from events and should be evaluated explicitly before choosing it.
+Use these checks to validate the implementation before fixing interfaces and storage formats.
