@@ -6,6 +6,7 @@ Original copyright © 1978 Vern Holford.
 Owner listed as James Colombo.
 
 Use phase numbers to locate orders and their effects.
+See the [glossary](glossary.md) for Cluster, Stellium (plural Stellia), Star and Star System.
 Unmarked rules come from the manual.
 
 - **Decision** marks project rulings dated 2026-12-12.
@@ -28,8 +29,8 @@ Source lines 1173–1236, 2015–2102.
 One turn = one quarter.
 Four turns = one year.
 Input turn number = last report number.
-Retain game, turn, player ID, player name and signature as submission metadata.
-No electronic header grammar is specified.
+**Decision** — The CLI retains game, turn, player ID, player name and signature separately from the orders.
+Document the submission format in the CLI specification.
 
 | Phase | Execute in ascending order |
 |---:|---|
@@ -50,7 +51,7 @@ No electronic header grammar is specified.
 | 15 | Draft and disband. |
 | 16 | Enter pay and ration changes. |
 | 17 | Resolve rebellion. |
-| 18 | Increase rebel counts. |
+| 18 | Increase the entity's rebel percentage. |
 | 19 | Process naming, control, release and colonization permissions. |
 | 20 | Calculate population increases. |
 | 21 | Compile news. |
@@ -77,8 +78,98 @@ Angle brackets denote fields.
 Square brackets denote optional syntax.
 Braces repeat zero or more times.
 A vertical bar separates alternatives.
-Literal commas delimit fields.
-End each order with a period.
+See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
+
+### Input conventions
+
+**Decision** — The following conventions override the manual's order examples.
+
+- Write one order per line and terminate it with a period.
+  Only `set up` may span lines and it must finish with `end.`.
+  Ignore blank lines and standalone comments.
+- Outside quoted strings, `//` starts a comment through the end of the line only at line start or after whitespace.
+  Accept `foo // bar` and reject `foo// bar` as tokenization examples.
+- Match keywords, types and codes case-insensitively.
+  Use only canonical codes for items, products and population classes, without aliases or inferred plurals.
+- Double-quote names, news text and optional signatures.
+  Only `\"` and `\\` escape a quote and a backslash respectively.
+  Reject line breaks and all other escapes, including `\n` and `\t`.
+  Preserve case, trim leading and trailing whitespace and collapse each internal run of whitespace, including actual tabs, to a single space.
+  Names may contain at most 24 characters including spaces after normalization.
+- Commas separate fields outside strings and comments and never group digits.
+  Each `<lot>` is `<qty>, <item>` with a mandatory comma.
+- Use unsigned decimal digits for integers.
+  For quantities, prices and wages accept integers or exact decimals with digits on both sides of the decimal point.
+  Consume a period as part of a number only between digits.
+  Tokenize `1.` as `<number:1> <period>` and `1.0.` as `<number:1.0> <period>`.
+  Reject `.1`, signs and exponents in numeric fields.
+- Write every object reference as its type and integer ID separated by a space, even in a single-type field or repeated list.
+  Reject bare IDs, incorrect types and display locations.
+- Accept orders in any phase order and group them by execution phase, preserving their relative order within each phase of the submission.
+  Do not skip an order because it precedes an earlier phase in the input.
+  This does not determine priority between players or change simultaneous resolution.
+
+### Canonical codes
+
+**Decision** — Use these codes and the [manufactured unit codes](#manufactured-units) in orders and reports.
+Print codes in uppercase and accept any letter case on input.
+Each code identifies one kind of item or population, not an individual game object.
+The code does not authorize an action that the rules for that order exclude.
+
+| Category | Code | Meaning |
+|---|---|---|
+| Resource | `GOLD` | Gold |
+| Resource | `FUEL` | Fuel |
+| Resource | `METS` | Metallics |
+| Resource | `NMTS` | Non-metallics |
+| Agricultural output | `FOOD` | Food |
+| Population | `UEM` | Unemployable |
+| Population | `USK` | Unskilled |
+| Population | `PRO` | Professional |
+| Population | `SLD` | Soldier |
+| Cadre | `CNW` | Construction workers |
+| Cadre | `RBL` | Rebels |
+| Cadre | `SPY` | Spies |
+| Cadre | `TRN` | Trainees |
+| Research | `RSCH` | Research points |
+| Technology | `TL-<level>` | Technology level, e.g. `TL-6` |
+
+`CNW`, `SPY` and `TRN` identify allocations within the census.
+`RBL` denotes a percentage of the entity's population, not a separate allocation.
+`RSCH` denotes points, while `research` is a build change action.
+Reject `FOD`, `STUN` and spelled-out item names.
+
+### Unit suffixes
+
+**Decision** — The base code determines the meaning and presence of a numeric suffix in orders and reports.
+The population race suffix is a project rule absent from the manual.
+
+| Category | Base codes | Suffix |
+|---|---|---|
+| Population | `UEM`, `USK`, `PRO`, `SLD` | Optional `-<race-number>` only |
+| Cadres | `CNW`, `RBL`, `SPY`, `TRN` | None |
+| Resources and consumables | `CNGD`, `FOOD`, `FUEL`, `GOLD`, `LST`, `METS`, `MTSP`, `NMTS`, `STU` | None |
+| Research points | `RSCH` | None |
+| All other units | `ANM`, `ASC`, `ASW`, `AUT`, `ESH`, `EWP`, `FCT`, `FRM`, `HYP`, `LSS`, `MIN`, `MRB`, `MSL`, `MSS`, `SEN`, `SPD`, `TPT` | Required `-<level>` |
+
+- An unqualified population code means the player's own race, never all races.
+  `UEM` and `UEM-0` both mean the player's own race, while `UEM-14` means Race 14.
+  Resolve `UEM-0` to the player's actual race, never a separate Race 0 balance.
+  In a player report, interpret an omitted race relative to the recipient.
+  A population suffix always identifies a race, even when its number is also a valid TL.
+  Do not apply the production TL range to race numbers.
+- Population, cadres, resources, consumables and research points have no TL.
+  Reject suffixes on cadres, resources, consumables and research points.
+- Every other unit requires its TL, including in product specifications.
+  `FCT-2` identifies a factory at level 2, whereas `TL-2` identifies the technology itself.
+- Ships and colonies have a TL, but it is never part of their identity.
+  Use `ship 88` and `colony 12` regardless of their TL.
+
+### Order forms
+
+`<id>`, `<source>`, `<recipient>`, `<proxy>`, `<attacker>` and `<defender>` denote `ship <ship-id>` or `colony <colony-id>`.
+Use `colony` for a trade station in these fields.
+The `station` keyword in `news` specifically requires a trade station and uses its colony ID.
 
 ```text
 03  <id>, bombard, <defender>, <pct>.
@@ -88,123 +179,134 @@ End each order with a period.
 03  <id>, support, <attacker>, <defender>, <pct>.
 04  set up, <kind>, <source>, transfer, <lot>{, <lot>}, end.
 05  <id>, disassemble, <lot>[, <group-target>].
-06  <id>, build change, <factory-group>, <product-or-action>.
-07  <id>, mining, <mine-group>, <deposit>.
+06  <id>, build change, factory group <group-id>, <product-or-action>.
+07  <id>, mining, mine group <group-id>, deposit <deposit-id>.
 08  <source>, transfer, <lot>, <recipient>.
 09  <id>, assemble, <lot>[, <group-target>].
 10  <id>, buy, <qty>, <item>, <price>.
 10  <id>, sell, <qty>, <item>, <price>.
 10  <id>, buy, TL-<level>, <price>.
 10  <id>, sell, TL-<level>, <price>.
-10  <station>, permission, <proxy>, <decision>.
+10  station <station-id>, permission, <proxy>, <decision>.
 11  <id>, survey.
-12  <id>, probe, <orbit>{, <orbit>}.
+12  <id>, probe, orbit <orbit-id>{, orbit <orbit-id>}.
 13  <id>, <qty>, check rebels.
 13  <id>, <qty>, convert rebels.
 13  <id>, <qty>, check for spies.
 13  <id>, <qty>, attack spies, <defender>.
 13  <id>, <qty>, incite rebels, <defender>.
 13  <id>, <qty>, information, <defender>.
-14  <ship>, move, <orbit>.
-14  <ship>, move, <letter>-<orbit>.
-14  <ship>, move, <system>.
+14  ship <ship-id>, move, orbit <orbit-id>.
+14  ship <ship-id>, move, stellium <stellium-id>.
 15  <id>, draft, <lot>.
 15  <id>, disband, <lot>.
 16  <id>, pay, <wage>, <population-class>.
 16  <id>, ration, <pct>.
-19  <empire>, control, <planet>.
-19  <empire>, un-control, <planet>.
-19  <location>, name, "<name>".
-19  <id>, name, "<name>".
-19  <proxy>, permission to colonize, <planet>.
-21  news, <planet>, "<text>"[, "<signature>"].
-21  news, <station>, "<text>"[, "<signature>"].
+19  empire <empire-id>, control, planet <planet-id>.
+19  empire <empire-id>, un-control, planet <planet-id>.
+19  stellium <stellium-id>, name, "<name>".
+19  planet <planet-id>, name, "<name>".
+19  ship <ship-id>, name, "<name>".
+19  colony <colony-id>, name, "<name>".
+19  <proxy>, permission to colonize, planet <planet-id>.
+21  news, planet <planet-id>, "<text>"[, "<signature>"].
+21  news, station <station-id>, "<text>"[, "<signature>"].
 ```
 
 - The two-digit phase column is metadata.
   Omit it from order input.
-  `id`, source, recipient, proxy, attacker and defender identify ships or colonies.
-  Station identifies a trade station colony.
-  Empire identifies a player polity.
+  `station` identifies a trade station by colony ID and `empire` identifies a player polity.
   Resolve proxy to its controlling empire.
   Colonization permission starts with the recipient.
-- `//` starts a comment through end of line.
-  Accept standalone and trailing comments.
-  `set up` may span lines and alone requires `end.`.
-  Respect phase order.
-  An assembly preceding disassembly can be skipped.
-  Do not assume arbitrary input sorting.
-- `lot` = quantity then item, with optional separating comma.
-  Preserve commas inside grouped numbers and periods inside decimals.
-  `pct` = integer followed by mandatory `%`.
+- `pct` = integer followed by mandatory `%`.
   Combat examples describe 10% through 100%.
   No explicit lower bound.
   Price = GOLD each.
   Wage = consumer goods per population unit per turn.
-- `item` may include a TL suffix, e.g. `space drives-1`.
+- Apply the [unit suffixes](#unit-suffixes) to items, products and population classes.
   Technology trades omit quantity.
   Ordinary sales include quantity per format and revised sample.
   Two older sell examples omit it.
   Ordinary transfer accepts exactly one lot.
-- `kind` = ship or colony type.
-  Trade station requires explicit `trade station`.
-  `group-target` required for factories (product) and mines (deposit ID), absent otherwise.
+- **Decision** — Use `SHP`, `OSC`, `ESC` or `EOC` for the [entity type](#sites-and-setup) in `set up`.
+  The explicit `trade station` setup designation creates an `EOC` dedicated to trade.
+  Refer to existing entities by typed ID, e.g. `ship 88` or `colony 12`.
+- `group-target` required for factories (product code) and mines (`deposit <deposit-id>`), absent otherwise.
   `product-or-action` = product, `research` or `retool`.
   `decision` = `granted` or `denied`.
-- `system` = `x-y-z`.
-  `planet` = `system/orbit`.
-  Naming examples accept either as `location`.
-  Names ≤24 characters including spaces.
-  Double-quote names, news text and optional signatures.
-  Use numeric bounds in section 3 even where source examples exceed 30.
+- **Decision** — Orders identify Stellia, Stars, orbits and planets by integer ID, never by display location.
+  A Star ID identifies one Star without its Stellium coordinates or letter.
+  An orbit ID identifies one orbit without a separate Star qualifier.
+  A planet ID identifies the planet itself, independently of its orbit ID.
 - Validate against available units at execution.
   Missing prerequisite prevents action.
   Quantitative shortages can yield partial execution.
   Requested 100 drives, available 60, all other constraints met → transfer 60.
-- **Open** — Case folding, complete vocabulary, quote escaping, comment markers inside strings, exact colony type tokens, out-of-order recovery, and setup construction retention syntax are unspecified.
+- **Open** — Setup construction retention syntax, same-turn references to new sites and malformed submission handling.
   Do not assume sample orders form a legal single turn.
 
 ### Parser fixtures
 
 ```text
-555, buy, 25,600, STU, 0.01. // quantity 25600
-53, buy, TL-6, 1,000,000.
-31, probe, 2, 4, 5.
-88, move, C-4.
-news, 02-29-14/3, "Buying fuel, food and drives.", "Agent 7".
+Colony 555, BUY, 25600, stu, 0.01. // case-insensitive
+ship 53, buy, TL-6, 1000000.
+colony 12, transfer, 100, METS, ship 12.
+colony 12, transfer, 5, UEM, ship 12. // own race
+colony 12, transfer, 5, UEM-0, ship 12. // same population as UEM
+colony 12, transfer, 5, UEM-14, ship 12. // Race 14
+colony 12, build change, factory group 3, FCT-2.
+colony 12, mining, mine group 18, deposit 92.
+ship 31, probe, orbit 82, orbit 84, orbit 85.
+ship 88, move, orbit 23.
+ship 88, move, stellium 23.
+planet 437, name, "  New   Haven  ". // New Haven
+empire 7, control, planet 437.
+news, planet 437, "Buying // selling fuel.", "Agent \"J\"".
+news, station 437, "Selling fuel.".
 ```
+
+Reject `88, move, orbit 23.` and `ship 88, move, 23.` because each omits a required type.
+Reject bare `FCT`, suffixed `CNW-2`, `FOOD-2` and `RSCH-2`, and entity references such as `ship 88-2`.
+Reject `colony 12, transfer, 100 METS, ship 12.` because the lot lacks a comma.
+Reject `ship 31, survey.// comment` because the comment marker touches the terminator.
 
 ## 3. World and reports
 
 Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
 
-- Generate 100 systems with game-specific locations.
-  Ten inhabited systems each contain one inhabited planet with 25 player nations forming one race.
+- Generate a Cluster of 100 Stellia with game-specific locations.
+  Ten inhabited Stellia each contain one inhabited planet with 25 player nations forming one race.
   Initial home nation TL = 1.
   Movement is hidden.
+- **Decision** — Assign each Stellium, Star, orbit and planet a unique integer ID within its kind across the entire game.
+  Allocate IDs in increasing order and never reuse them.
+  Star letters are local to a Stellium and orbit numbers are local to a Star System.
 - Coordinates are three integers in `0..30`, displayed with two digits each.
-  Orders also show unpadded values.
-  Equal coordinates identify one system with multiple stars.
-  Preserve star identity separately.
-  Each star has 1–10 bodies in orbits 1–10, numbered outward.
-  Orbit 11 is reserved for companion stars and interstellar arrival.
-  The introduction gives 1–10 bodies per system.
-  **Open** — Aggregate limit for multiple stars.
+  **Decision** — Each Stellium contains 1–5 Stars at the same coordinate, distinguished by letters A through E.
+  Each Star System has 1–10 bodies in orbits 1–10, numbered outward.
+  Orbit 11 is reserved for companion Stars and interstellar arrival.
+  The introduction gives 1–10 bodies per Stellium.
+  **Open** — Aggregate body limit across the Star Systems of a Stellium with multiple Stars.
 - Body types are terrestrial, gas giant and asteroid belt.
   A belt counts as one planet.
   Gas giant surface sites are on moons.
   Habitability `H = 0..25`.
   At most 40 deposits per planet.
   Each starts with 1,000,000–99,000,000 units of one resource, GOLD, FUEL, metallics (METS) or non-metallics (NMTS).
-- Initial output includes player, home nation and race IDs, race name, home location, system bodies/types/orbits, deposits, population, weapons, transport and factory counts with types and applicable TLs.
-  Supply all star coordinates and distances to systems within maximum jump range of home.
+- **Decision** — Whenever a report identifies a Stellium, Star, orbit or planet, show both its ID and its location.
+  Display a Stellium as `X/Y/Z` and a Star as `X/Y/Z/letter`.
+  For an orbit or planet, append the orbit number directly to the Star letter.
+  **Example** — `Planet 437 (04/12/09/B4)` is in orbit 4 of Star B, distinct from orbit 4 of Star A at `04/12/09/A4`.
+  The order `empire 7, control, planet 437.` refers to that planet by typed ID.
+- Initial output includes player, home nation and race IDs, race name, home location, bodies/types/orbits in the home Stellium, deposits, population, weapons, transport and factory counts with types and applicable TLs.
+  Supply coordinates for all Stellia and distances to Stellia within maximum jump range of home.
   Supply a new local range list on exploration.
 
 | Acquisition | Preconditions | Visible fields |
 |---|---|---|
-| Automatic entry | Ship sensors entering system | Planet count, types, orbits |
+| Automatic entry | Ship sensors entering a Stellium | Planet count, types, orbits |
 | Automatic local | Sensors on ship or colony | Orbiting ship and colony counts, approximate individual masses and approximate production unit count per orbiting colony |
-| Probe | Same system, capacity `sum(sensor TL)` per turn | Counts, IDs and masses by ship, orbiting colony and surface colony. Deposit count, types and approximate quantities. Habitability |
+| Probe | Same Stellium, capacity `sum(sensor TL)` per turn | Counts, IDs and masses by ship, orbiting colony and surface colony. Deposit count, types and approximate quantities. Habitability |
 | Survey | At target planet, one transport and one professional for one turn | Deposit count, locations, types and exact quantities |
 
 Approximation for nonnegative integer `x` = `0` for 0–9, otherwise `floor(log10(x))`.
@@ -219,20 +321,20 @@ See sections 4, 6, 7 and 11 for calculations.
 
 | Section | Fields |
 |---|---|
-| Header | Game, turn, player, date, site type, name, ID, system, star where needed, orbit |
+| Header | Game, turn, player, date, site type, name, site ID, location with applicable Stellium, Star, orbit and planet IDs |
 | Vital statistics | TL, standard of living (S.O.L.), deaths %, births %, pay rates and rations % |
 | Totals | Base population, mass in MU, volume capacity, occupied and available volume, total and unused transport capacity, employed USK and PRO |
 | Flows | Fuel used by activity, resources mined, METS and NMTS used, FOOD consumed and produced, CNGD paid and produced |
-| Census | Base class totals inclusive of assignments. Show construction and authorized spy counts separately as assignments already included. Distinguish available labor from class totals |
+| Census | Native base classes and foreign UEM by race, inclusive of allocations. Show available labor, construction workers, authorized spies, trainees and instructors without adding allocations to the census |
 | Inventory | Stored non-assembly items, stored unassembled equipment, assembled equipment and structures. Show item, applicable TL and quantity. Distinguish available stock from material committed to production |
 | Mine groups | ID, count, TL, deposit ID, reserve, resource, yield |
 | Factory groups | ID, count, TL, product or research, WIP by completion fraction, committed METS and NMTS, completions and deliveries |
-| Intelligence | Authorized spy results only. Survey planet, system, habitability, farmland, population and permitted deposit fields |
+| Intelligence | Authorized spy results only. Survey planet ID and location, Stellium ID and coordinates, habitability, farmland, population and permitted deposit fields |
 
 **Open** — Survey masking criteria.
 The hand-written sample shows 35 deposit positions.
 The planet limit is 40.
-Report labels such as FOD for FOOD, STUN for STU and population suffix -0 do not establish accepted order tokens.
+Use the [canonical codes](#canonical-codes) in place of historical report abbreviations.
 
 ## 4. Units, recipes and capacity
 
@@ -247,35 +349,38 @@ Show fractional amounts in reports, including wages, inputs, WIP, inventory, mas
 Mark approximations for repeating decimals.
 **Open** — Exact display precision by field and which additional actions require whole units.
 
+### Manufactured units
+
 Per manufactured unit, M and N are METS and NMTS inputs.
 Fuel is per turn unless qualified.
 A = assemble before operation, disassemble before transfer.
 Dash = no assembly requirement listed.
-Codes are attested order or report forms.
+**Decision** — The code column completes the canonical vocabulary in section 2.
+These are project spellings, including codes for units the manual names only in full.
 
-| Unit | M | N | MU | Fuel | Assembly |
-|---|---:|---:|---:|---|---|
-| Assault weapon ASW | t | t | 2t | 0 | — |
-| Assault craft | 3t | 2t | 5t | 0.1 | — |
-| Anti-missile ANM | 2t | 2t | 4t | 0 | — |
-| Automation AUT | 2t | 2t | 4t | 0 | A |
-| Consumer goods CNGD | 0.2 | 0.4 | 0.6 | — | — |
-| Energy shield | 25t | 25t | 50t | 10t/CR | A |
-| Energy weapon EWP | 5t | 5t | 10t | 4t/CR | A |
-| Factory FCT | 8+t | 4+t | 12+2t | 0.5t | A |
-| Farm FRM | 4+t | 2+t | 6+2t | 0.5t at t≤5, else t | A |
-| Hyper engine | 25t | 20t | 45t | 40 × jump distance per active engine | A |
-| Life support | 3t | 5t | 8t | t | A |
-| Light structural | 0.01 | 0.04 | 0.05 | — | A |
-| Military robots | 10+t | 10+t | 20+2t | 0 | — |
-| Military supplies MTSP | 0.02 | 0.02 | 0.04 | 0 | — |
-| Mine MIN | 5+t | 5+t | 10+2t | 0.5t | A |
-| Missile MSS | 2t | 2t | 4t | 0 | — |
-| Missile launcher MSL | 15t | 10t | 25t | 0 | A |
-| Sensor SEN | 999+t | 1999+t | 2998+2t | t/20 | A |
-| Space drive | 15t | 10t | 25t | t²/CR only | A |
-| Structural STU / STUN | 0.1 | 0.4 | 0.5 | — | A |
-| Transport TPT | 3t | t | 4t | See section 5 | — |
+| Unit | Code | M | N | MU | Fuel | Assembly |
+|---|---|---:|---:|---:|---|---|
+| Assault weapon | `ASW` | t | t | 2t | 0 | — |
+| Assault craft | `ASC` | 3t | 2t | 5t | 0.1 | — |
+| Anti-missile | `ANM` | 2t | 2t | 4t | 0 | — |
+| Automation | `AUT` | 2t | 2t | 4t | 0 | A |
+| Consumer goods | `CNGD` | 0.2 | 0.4 | 0.6 | — | — |
+| Energy shield | `ESH` | 25t | 25t | 50t | 10t/CR | A |
+| Energy weapon | `EWP` | 5t | 5t | 10t | 4t/CR | A |
+| Factory | `FCT` | 8+t | 4+t | 12+2t | 0.5t | A |
+| Farm | `FRM` | 4+t | 2+t | 6+2t | 0.5t at t≤5, else t | A |
+| Hyper engine | `HYP` | 25t | 20t | 45t | 40 × jump distance per active engine | A |
+| Life support | `LSS` | 3t | 5t | 8t | t | A |
+| Light structural | `LST` | 0.01 | 0.04 | 0.05 | — | A |
+| Military robots | `MRB` | 10+t | 10+t | 20+2t | 0 | — |
+| Military supplies | `MTSP` | 0.02 | 0.02 | 0.04 | 0 | — |
+| Mine | `MIN` | 5+t | 5+t | 10+2t | 0.5t | A |
+| Missile | `MSS` | 2t | 2t | 4t | 0 | — |
+| Missile launcher | `MSL` | 15t | 10t | 25t | 0 | A |
+| Sensor | `SEN` | 999+t | 1999+t | 2998+2t | t/20 | A |
+| Space drive | `SPD` | 15t | 10t | 25t | t²/CR only | A |
+| Structural | `STU` | 0.1 | 0.4 | 0.5 | — | A |
+| Transport | `TPT` | 3t | t | 4t | See section 5 | — |
 
 Food weighs 6 MU per unit.
 **Decision** — Farm mass = `6 + 2*t`, assault weapon mass = `2*t`.
@@ -286,12 +391,15 @@ Per round is a working interpretation.
 
 ### Sites and setup
 
-| Kind | Location | Per player per planet | Structural units per volume | Life support |
+**Decision** — Each site has exactly one of four entity types.
+These codes describe the site itself, separate from its ID, TL and inventory.
+
+| Entity type | Location | Per player per planet | Structural units per volume | Life support |
 |---|---|---:|---:|---|
-| Open | Habitable terrestrial surface | 1 | 1 | No |
-| Enclosed | Uninhabitable terrestrial surface or asteroid | 1 | 5 | Yes |
-| Orbiting | Any planet | 1 | 10 | Yes |
-| Ship | Any planet in orbit | Unlimited | 10 | Yes |
+| `SHP` Ship | Any planet in orbit | Unlimited | 10 | Yes |
+| `OSC` Open-Air Surface Colony | Habitable terrestrial surface | 1 | 1 | No |
+| `ESC` Enclosed Surface Colony | Uninhabitable terrestrial surface or asteroid | 1 | 5 | Yes |
+| `EOC` Enclosed Orbital Colony | Any planet | 1 | 10 | Yes |
 
 ### Mass and volume
 
@@ -308,7 +416,7 @@ No independent size cap.
 | Assembled equipment other than structure | Full mass | Mass | 0 |
 | Assembled regular structure | 0.5 MU each | 0 | 1/k each |
 | Assembled light structure | 0.05 MU each | 0 | 1/k each |
-| Cadre assignment or rebel tally | 0 additional | 0 additional | 0 |
+| Cadre allocation or derived rebel share | 0 additional | 0 additional | 0 |
 
 `k` = structural units per volume for the site type above.
 Count each physical item in exactly one state.
@@ -350,6 +458,7 @@ Source lines 441–494, 699–715, 1614–1643.
 
 - Ordinary transfers require the same planet.
   Move population, resources, basic units, research points or technology.
+  Apply the [population transfer rules](#rebellion-and-population-transfers) to all people moved, including cadre members.
   Staff 10 transports per professional.
   Per transport capacity = `200*t²` MU/turn.
   Fuel = `t²/10 * fraction_used`.
@@ -369,11 +478,11 @@ Source lines 441–494, 699–715, 1614–1643.
   Require sufficient capacity.
   Fuel = `40 * distance * active_count`.
   **Open** — Mixed-TL activation order and distance precision.
-- Same star, orbit to orbit → 0.1 ly.
-  From orbit 11 specify star letter and orbit, e.g. `C-4`.
-  Interstellar → any origin orbit, star-list distance, destination orbit 11.
-  Between components of a binary → interstellar order, 0.2 ly, any origin and destination orbit.
-  **Open** — Encoding both destination component and orbit in the binary exception.
+- Within one Star System, orbit to orbit → 0.1 ly.
+  From orbit 11 the destination orbit ID identifies both the Star and its orbit.
+  Between Stellia → interstellar order, any origin orbit, listed distance to the destination Stellium, destination orbit 11.
+  Between the two Stars of a binary Stellium → interstellar order, 0.2 ly, any origin and destination orbit.
+  The destination orbit ID also identifies the destination Star in the binary exception.
 
 ## 6. Production, research and technology
 
@@ -509,6 +618,21 @@ Equipment retains its own TL.
 ## 7. Population, pay and rebellion
 
 Source lines 228–328, 406–440, 734–754, 1644–1711, 1845–1851.
+See [ADR 0003](adrs/0003-population-and-race.md) for the decisions and worked examples.
+
+### Census by race
+
+**Decision** — Native population belongs to the owning player's race.
+Count each person once in the entity's census, by race and base class.
+Native classes are UEM, USK, PRO and SLD.
+Keep each foreign race separately as `UEM-<race-number>` only.
+
+Combat and capture are the only ways to acquire another race's population.
+Preserve the race of acquired foreigners but absorb them as UEM regardless of their previous class or assignments.
+For example, a player of Race 1 capturing 1500 `PRO-14` gains 1500 `UEM-14` and no PRO.
+**Decision** — Captured SLD immediately become UEM of their original race, even when the captor shares that race.
+Existing foreign populations can grow through births and move between the player's entities.
+An ordinary transfer cannot introduce foreign population from another player.
 
 | Category | Composition | Default consumer goods per turn |
 |---|---|---:|
@@ -516,37 +640,64 @@ Source lines 228–328, 406–440, 734–754, 1644–1711, 1845–1851.
 | Unskilled USK | 100 people | 0.125 |
 | Professional PRO | 100 people | 0.375 |
 | Soldier SLD | 100 people | 0.25 |
-| Spy cadre | 1 PRO + 1 SLD | 0.625 already included |
+| Spy cadre SPY | 1 PRO + 1 SLD | 0.625 already included |
 | Construction cadre CNW | 1 PRO + 1 USK | 0.5 already included |
 
 ### Cadre accounting
 
-**Decision** — CNW and spies are assignments within the base census.
-Forming a cadre reserves its members.
-Disbanding releases them.
-Neither operation changes population, food demand, base wages, mass, life support demand or occupied volume.
+**Decision** — Draw all cadre members and instructors from available native pools only.
+Allocate `CNW`, `SPY` and `TRN` against their existing census classes.
+Allocated people cannot perform another task during the allocation.
+Allocating or releasing them does not itself change population, food demand, base wages, mass, life support demand or occupied volume.
 A transfer moves each assigned constituent once between sites.
 Apply the ship passenger exceptions below.
 
 ```text
 max_new_CNW = min(free_PRO, free_USK)
 max_new_spies = min(free_PRO, free_SLD)
-reserved_PRO_for_cadres = CNW + spies
-reserved_USK_for_cadres = CNW
+reserved_PRO_for_cadres = CNW + spies + instructors
+reserved_USK_for_cadres = CNW + TRN
 reserved_SLD_for_cadres = spies
 ```
 
-Recompute free counts after each reservation.
-Both cadres draw from the same PRO pool.
-Count each person once in a base class, including people in cadres.
-Rebel counts are subsets by segment.
-Never add rebels again or apply separate wages or mortality.
-Noncombat death rate = 0.0625% per turn.
-No population growth aboard ships.
+Subtract all allocations, including other work, from the native census to find each free pool.
+Recompute availability after each allocation.
+**Example** — Drafting 500 TRN from 1500 USK and 1000 PRO allocates 500 students and 5 instructors for the turn.
+With no other allocations, 1000 USK and 995 PRO remain available and the census still holds 2500 units.
+
+### Deaths and injuries
+
+**Decision** — Distribute deaths and injuries among the affected population in this order:
+
+1. Unallocated population.
+2. People assigned to tasks outside cadres.
+3. People allocated to cadres.
+
+Count each person in exactly one tier and skip empty tiers.
+Within each tier, distribute up to its available population proportionally to the size of each group in that tier.
+Only the excess over the tier's population reaches the next tier.
+Use the same tier balances for a single loss event so an injured person cannot be counted twice.
+Reduce the affected allocations along with the people lost to those tasks or cadres.
+`RBL` is a percentage across all tiers, never a separate pool.
+Noncombat deaths remain 0.0625% of the population per turn.
+
+### Rebellion and population transfers
+
+**Decision** — Store one rebel percentage per entity, never separate rebel populations by race, class or task.
+Apply that percentage uniformly to each group, including allocated people.
+At 15%, derive rebels as 15% of all UEM across races, 15% of PRO and likewise for each other class.
+Do not reserve labor, charge wages, apply mortality or count population a second time for `RBL`.
+Express changes stated in rebel units as changes to the percentage of the entity's total population.
+
+Every population transfer carries the source's current proportion of rebels and loyal people.
+The nonempty source retains its percentage.
+Weight the destination's previous percentage and the incoming percentage by their respective population counts before combining them.
+An empty destination takes the incoming percentage.
+**Example** — Moving 200 units at 15% to 800 units at 5% gives `(30 + 40) / 1000 = 7%` rebellion at the destination.
 
 ### Standard of living and population changes
 
-**Decision** — Colony standard of living for a turn = `CNGD_actually_paid / FOOD_actually_consumed` for that colony in that turn.
+**Decision** — Calculate one standard of living per entity per turn: `CNGD_actually_paid / FOOD_actually_consumed` across all races.
 Use actual consumption after rationing and shortages.
 Use exact totals before display rounding.
 Exclude ship GOLD wages, stock on hand and unpaid obligations.
@@ -555,14 +706,19 @@ Report N/A and avoid division by zero.
 **Open** — Birth calculation in that case.
 The fixture in section 11 displays four decimal places.
 
-- Colony births → UEM each quarter.
+- **Decision** — Each quarter, apply the colony birth rate to each race's population and add births to that race's UEM.
+  No population growth aboard ships.
   Rate 0.25%–2.5% of total, increasing with unused habitable land and decreasing with standard of living.
-  If UEM strictly exceeds 30% of total, convert 2% of UEM to USK.
   **Open** — Exact birth function.
   The sample’s 0% births do not establish an exception to the stated minimum.
-- Draft trainees from USK.
-  Allocate 1 PRO per 100 trainees.
-  Graduate 5% of trainees to PRO per turn.
+- Apply the [death and injury tiers](#deaths-and-injuries) to population losses.
+- **Decision** — If `native_UEM > 0.30 * total_population`, convert `0.02 * native_UEM` from native UEM to native USK.
+  Include foreign UEM in total population only.
+  Foreign UEM never become USK.
+  **Example** — 1500 native UEM and 2500 other natives promote 30 units with no foreigners.
+  Adding 1000 foreign UEM makes the native share exactly 30%, so no units qualify.
+- Draft trainees (`TRN`) by allocating native USK and 1 native PRO instructor per 100 trainees.
+  Graduate 5% of trainees per turn by converting those USK to PRO.
   Draft soldiers from USK up to the existing soldier count at draft time.
   Voluntary disband → USK.
   Annual retirement converts 5% of soldiers to PRO.
@@ -571,7 +727,8 @@ The fixture in section 11 displays four decimal places.
   Robots cannot form spies.
 - **Open** — Order examples also draft/disband CNW and disband trainees.
   Conversion details, trainee wages and onboarding of the first soldier are unspecified.
-- Pay rates persist until changed.
+- **Decision** — Pay rates do not vary by race and persist until changed.
+  All UEM are unpaid, including all foreign population.
   Ship crew are professionals paid 0.01 GOLD per unit per turn.
   Assigned or transported soldiers receive 0.005 GOLD.
   Other passengers including spies eat but receive no wages.
@@ -584,7 +741,7 @@ The fixture in section 11 displays four decimal places.
   For actual per-unit ration `R < 1/16`, starvation fraction = `(1/16-R)/(1/16)`.
   At 25% ration the formula gives zero loss.
   At 20% ration, `R = 0.05` and loss = 20%.
-  **Open** — Ration persistence and starvation allocation by segment.
+  **Open** — Ration persistence.
 - Underpayment, underfeeding and especially starvation raise rebellion risk.
   Open-colony crowding also raises risk.
   At H=1 the planet threshold is 10,000,000 population units.
@@ -605,7 +762,7 @@ The fixture in section 11 displays four decimal places.
 
 Source lines 669–698, 1131–1176, 1435–1492, 1574–1613, 1712–1812.
 
-- Trade station = player-controlled orbiting colony dedicated to trade.
+- A trade station is a player-controlled `EOC` dedicated to trade.
   Minimum 3,000 structure, 500 life support, 100 PRO.
   Farms and armament allowed.
   Capture and rebellion apply.
@@ -628,11 +785,10 @@ Source lines 669–698, 1131–1176, 1435–1492, 1574–1613, 1712–1812.
   Diplomatic fees and treaties are player-enforced.
 - Each market/station publishes arrivals, departures, local warfare, trade report and submitted game messages.
   Read/post access for home planet rulers, owners of colonies on the station planet and ships while visiting the relevant planet.
-- Diplomacy initially requires both parties to have a ship or colony at the same planet.
-  Retain established contact after separation.
-  Address by player name, player ID, ship ID or colony ID.
-  Signature optional, length unrestricted.
-  No diplomatic order syntax supplied.
+- **Decision** — Players conduct diplomacy outside the game.
+  Once both players indicate that they want to exchange messages, the GM introduces them by email, Discourse or another agreed channel.
+  The engine neither processes diplomatic orders nor delivers private messages.
+  Market and station `news` remains an in-game order.
 
 ## 9. Espionage
 
@@ -659,7 +815,7 @@ Only A–F have defined actions.
 ## 10. Combat resolution
 
 Source lines 755–1074, 1241–1313.
-Require same system and orbit.
+Require the same Stellium and orbit.
 One combat order per site per turn.
 Resolve simultaneously with automatic defense.
 Commitment is mandatory.
@@ -758,14 +914,15 @@ Randomize affected quantities.
 3. Loss share = `min(1, raw_loss/own_factors)`.
    Apply to soldiers and weapons by type.
    At A=500, D=100, R=0.3, R1=0.5, invasion removes all defenders and 10% of attackers.
-   Personnel casualties are 70% killed and 30% wounded → UEM.
-4. Soldiers facing 6:1 odds surrender and remain as UEM at the surrender site.
+   Personnel casualties are 70% killed and 30% wounded → UEM of their original race.
+   Apply the [death and injury tiers](#deaths-and-injuries) within the affected population.
+4. Soldiers facing 6:1 odds surrender and remain as UEM of their original race at the surrender site.
    Robots fight until destroyed.
    **Open** — Odds metric, zero-factor cases, surrender timing and robot-only defense.
 5. Capture when defending soldiers are destroyed or surrendered and attacking troops remain.
    Transfer ownership.
    **Derived** — Using a simultaneous pre-conversion snapshot, move 50% of loyal population to rebels and 50% of rebels to loyal.
-   Remaining captured soldiers → UEM.
+   Immediately convert captured `SLD-n` to `UEM-n`, preserving race number `n`.
    Different race from captor doubles normal rebel conversion rate.
 6. Captured site loses one TL, minimum 1.
    An uncaptured colony losing 20% of population to bombardment or rebellion also loses one TL, minimum 1.

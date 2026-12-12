@@ -1,0 +1,241 @@
+# ADR 0002 | Order grammar
+
+Date: 2026-12-12
+
+Status: Accepted for the twelve decisions in section 12.
+
+The order language must let a player specify an action unambiguously without requiring the parser to inspect a running game.
+The [rules reference](../holford-agent-reference.md#2-order-language) defines the grammar and takes precedence over examples in the manual.
+This record preserves the review of all 39 forms, the alternatives considered and the reasons for the rulings.
+Open questions below do not authorize new syntax or gameplay.
+
+## 1. Commas separate fields, never digits
+
+The manual uses commas both as thousands separators and as field delimiters.
+In the old probe syntax, `1,234` could mean one orbit or two.
+Making the distinction depend on a space would let a formatting change alter a player's intent.
+
+Use `25600` in orders, even if a report displays `25,600`.
+Outside quoted text and comments, a comma always separates fields.
+
+```text
+colony 555, buy, 25600, STU, 0.01.
+ship 31, probe, orbit 1234.
+ship 31, probe, orbit 1, orbit 234.
+```
+
+## 2. Quantity and item occupy separate fields
+
+The manual combines quantities and items in transfers but separates them in market orders.
+Use the same pair of fields in every lot, including each lot inside a setup order.
+
+```text
+colony 12, transfer, 100, METS, ship 45.
+colony 12, buy, 100, METS, 0.01.
+colony 12, sell, 100, METS, 0.02.
+colony 12, assemble, 500, FCT-2, CNGD.
+```
+
+Reject `100 METS` as a lot.
+Technology trades still omit quantity because they do not transfer a lot.
+
+## 3. Every object reference carries its type
+
+Requiring types only in ambiguous positions shortened some orders but made the spelling of a reference depend on the verb.
+Always use a [typed ID](../glossary.md), including for the actor and every member of a list.
+This keeps the same object recognizable across orders and prevents ID collisions from changing the interpretation.
+
+```text
+ship 88, probe, orbit 23.
+ship 88, move, orbit 23.
+ship 88, move, stellium 23.
+empire 7, control, planet 437.
+planet 437, name, "Haven".
+```
+
+Types identify objects, not measurements.
+Quantities, prices, technology levels and percentages retain their own numeric syntax.
+
+## 4. Setup combines creation, transfer and assembly
+
+Only `set up` can span lines.
+Its `transfer` introduces one or more quantity and item pairs, and `end.` closes the order.
+The new object has an [entity type](../holford-agent-reference.md#sites-and-setup) but no player-supplied permanent ID.
+Use `SHP`, `OSC`, `ESC` or `EOC` for the type.
+The special `trade station` designation establishes an `EOC` dedicated to trade.
+The existing source has a typed ID.
+
+The following illustrates syntax only and omits supplies required for an operational ship.
+
+```text
+set up, SHP, colony 29,
+  transfer, 50000, STU,
+            10000, FUEL,
+  end.
+```
+
+Two questions remain:
+
+- How does the player instruct builders to remain at the destination instead of returning to the source?
+- Can a later phase reference a site created during this turn before the player learns its ID?
+
+| Same-turn reference option | Consequence |
+|---|---|
+| Prohibit references until the ID is known | Simplest, but restricts later orders |
+| Allow temporary player-defined labels | Requires a player-and-turn scope and a distinction from permanent names |
+| Reserve IDs before submission | Requires coordination and persistence before resolution |
+
+None of these options is adopted here.
+
+## 5. Canonical codes replace aliases
+
+Use one canonical code per item and match it case-insensitively.
+`STU` and `stu` are the same code.
+`STUN`, `structural units` and inferred plurals are not alternatives.
+The parser may suggest a correction but must not silently substitute it.
+
+Report abbreviations alone cannot establish legal input.
+The [canonical codes](../holford-agent-reference.md#canonical-codes) apply to both orders and reports.
+
+The [unit suffix rules](../holford-agent-reference.md#unit-suffixes) depend on the base code, never on the numeric value.
+For example, `PRO-2` means professionals of Race 2, `FCT-2` means factories at TL 2 and `TL-2` means the technology itself.
+Only population codes allow an optional race number.
+An omitted race means the player's own race, so `UEM` does not select every race at a mixed site.
+By convention `UEM-0` selects the same population as `UEM`, not a distinct Race 0.
+`UEM-14` is a race reference even though 14 exceeds the production TL range.
+
+Cadres, resources, consumables and research points take no suffix.
+All remaining units require a TL suffix.
+Ships and colonies retain their typed IDs when their TL changes.
+
+## 6. Numeric syntax and game limits are separate
+
+Consume a period as part of an exact decimal only when it lies between digits and the number has no decimal point yet.
+Reject signs, exponents, grouping commas and leading decimal points such as `.1`.
+
+| Input | Tokens |
+|---|---|
+| `1.` | `<number:1> <period>` |
+| `1.0.` | `<number:1.0> <period>` |
+| `1..` | `<number:1> <period> <period>` |
+
+The parser rejects the extra terminator in the last example.
+
+| Field | Syntax | Remaining question |
+|---|---|---|
+| Object ID | Typed integer | Is zero reserved? |
+| Technology level | Integer | Which levels apply to each product? |
+| Quantity | Exact number | Which actions require whole units or prohibit zero? |
+| Price | Exact number | Are zero-price trades permitted? |
+| Wage | Exact number | Are zero wages permitted? |
+| Percentage | Integer followed by `%` | What limits apply to each order? |
+| Group and deposit references | Typed integers | What is the scope of each ID sequence? |
+
+Keep exact values through parsing and resolution.
+An exact decimal input policy does not settle the representation of repeating fractions produced by game calculations.
+
+## 7. Quoted text, comments and whitespace
+
+Match keywords, object types and codes case-insensitively while preserving the case of quoted content.
+Double-quote names, messages and signatures.
+Accept only `\"` for a literal quote and `\\` for a literal backslash.
+Reject embedded line breaks and unsupported escapes, including `\n` and `\t`.
+Trim surrounding whitespace and replace each internal whitespace run, including actual tabs, with one space.
+
+```text
+planet 437, name, "  The   \"New\"   World  ".
+news, planet 437, "Visit https://example.com for prices.". // public notice
+```
+
+The name becomes `The "New" World` and the URL remains intact.
+Outside strings, `//` starts a comment only at the start of a line or after whitespace.
+As tokenization examples, accept `foo // bar` and reject `foo// bar`.
+Neither fragment is a complete order.
+
+## 8. Order boundaries provide recovery points
+
+Require one ordinary order per line with a final period.
+Skip blank lines and standalone comments.
+Only setup can continue across lines, and even there a string cannot cross a line boundary.
+
+```text
+ship 88, move, orbit 23
+ship 89, move, orbit 24.
+```
+
+The missing period on the first line must not consume the following order.
+For diagnostics, retain the source, line, column, original text, error and expected syntax where useful.
+Whether a malformed order invalidates a whole submission and how to recover from an unterminated setup remain open.
+
+## 9. Normalize phase order without reordering peers
+
+The historical procedure can skip a misplaced order.
+Rejecting the submission would also penalize players for ordering actions that the engine can classify itself.
+Instead, assign each order to its phase and preserve its relative position among orders from the same submission in that phase.
+
+For example, given a transfer, a probe and a second transfer, phase 8 receives both transfers in their original order and phase 12 receives the probe.
+Keep the original submission for diagnostics.
+This rule does not establish precedence between players or turn simultaneous actions into sequential ones.
+
+## 10. Review by order family
+
+| Phase | Orders | Forms | Review |
+|---|---|---:|---|
+| 3 | Bombard, invade, raid, support | 5 | Forms are distinguishable; percentage limits need clarification. |
+| 4 | Set up | 1 | Builder retention and same-turn references remain open. |
+| 5 | Disassemble | 1 | The item determines whether a group target is required. |
+| 6 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
+| 7 | Mining | 1 | Settle group and deposit ID scope. |
+| 8 | Transfer | 1 | Require one comma-separated lot and a typed recipient. |
+| 9 | Assemble | 1 | Clarify group creation versus extension. |
+| 10 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
+| 11 | Survey | 1 | The actor identifies the site. |
+| 12 | Probe | 1 | Type each orbit; duplicate handling remains open. |
+| 13 | Espionage | 6 | Quantity precedes the verb. |
+| 14 | Move | 2 | Distinguish orbit and Stellium destinations. |
+| 15 | Draft, disband | 2 | Confirm eligible classes and conversions. |
+| 16 | Pay, ration | 2 | Confirm eligible classes and numeric limits. |
+| 19 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
+| 21 | News | 2 | Distinguish planet and station destinations. |
+| | Total | 39 | |
+
+Diplomacy takes place outside the game and requires no order syntax.
+The GM introduces players who both agree to exchange messages.
+This does not change market or station news.
+Submission metadata belongs in CLI documentation and adds no header production to the order language.
+
+## 11. Separate parsing from game validation
+
+```text
+Submitted text
+      │
+      ▼
+Parser              Tokens, fields, source positions and diagnostics
+      │
+      ▼
+Static validation   Vocabulary, required fields, types and fixed bounds
+      │
+      ▼
+Engine              Ownership, availability, permissions and resolution
+```
+
+For example, the parser can recognize `ship 88, move, orbit 99999.` without loading a game.
+The engine determines whether the ship exists, belongs to the player and can reach that destination at execution time.
+This preserves the distinction between submitted intent and resolved outcomes described in [ADR 0001](0001-event-sourcing-analysis.md).
+
+## 12. Accepted decisions
+
+| # | Concern | Ruling |
+|---:|---|---|
+| 1 | Numeric grouping | Prohibit commas in numbers. |
+| 2 | Quantity and item | Require a separating comma. |
+| 3 | Object references | Always specify the type. |
+| 4 | Case | Match language tokens case-insensitively. |
+| 5 | Vocabulary | Use canonical codes without aliases. |
+| 6 | Strings | Allow only escaped quotes and backslashes, prohibit newlines, trim and collapse whitespace. |
+| 7 | Comments | Recognize `//` outside strings at line start or after whitespace only. |
+| 8 | Ordinary orders | Require one per line and a final period. |
+| 9 | Multiline orders | Permit setup only. |
+| 10 | Execution order | Normalize by phase while preserving relative order within each phase. |
+| 11 | Numbers | Preserve exact decimals and require digits on both sides of a decimal point. |
+| 12 | Metadata | Keep submission metadata and its documentation with the CLI. |
