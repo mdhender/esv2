@@ -111,9 +111,14 @@ Phase 2 releases reservations against storage, never the contents of a lot.
 | Physical total | 10000 | 10000 |
 
 Delivery replaces the lot's committed inputs with finished goods without charging storage again.
-Factory damage that destroys WIP also destroys the materials in that work.
+After damage, keep as much WIP as the surviving factory pipeline can carry.
+Destroy excess units in ascending order of completion, along with their committed materials.
 If all the illustrated WIP is destroyed, only the 5000 METS in storage remain.
 No release, salvage or second subtraction from storage occurs.
+
+**Example**: A group has 30 units at 25%, 40 at 50% and 20 at 75% completion.
+If damage reduces capacity to 55 units, destroy all 30 units at 25% and five at 50%.
+The group retains 35 units at 50% and all 20 at 75%.
 
 ## 8. Later orders change commitments
 
@@ -170,6 +175,7 @@ Preserve the resulting commitments and allocations in the initial snapshot.
 |---|---|
 | What sets priority? | Existing CNW, SPY and TRN in that order, then other work. |
 | Does phase 2 release WIP? | No, its materials belong to the factory group. |
+| What does factory damage destroy? | Only WIP beyond surviving capacity, least complete first, including its inputs. |
 | Do existing cadres return? | Yes, rebuild outstanding commitments automatically. |
 | What if resources fall short? | Operate at the supported amount and retry full effective capacity next cycle. |
 | How are new drafts and disbands handled? | Together in file order during phase 14. |
@@ -178,4 +184,3 @@ Preserve the resulting commitments and allocations in the initial snapshot.
 | How does the first turn get allocations? | Turn 0 runs the same allocator and creates default survey orders. |
 
 **Open**: How do colony-wide factory shortages interact with group allocations?
-How much WIP does partial factory damage destroy?

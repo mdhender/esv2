@@ -380,7 +380,7 @@ See sections 4, 6, 7 and 11 for calculations.
 | Census | Native base classes and foreign UEM by race, inclusive of allocations. Show available labor, construction workers, authorized spies, trainees and instructors without adding allocations to the census |
 | Inventory | Stored non-assembly items, stored unassembled equipment, assembled equipment and structures. Show item, applicable TL and quantity. Distinguish available stock from material committed to production |
 | Mine groups | ID, count, TL, deposit number on the colony's planet, reserve, resource, yield |
-| Factory groups | ID, count, TL, product or research, WIP by completion fraction, committed METS and NMTS, completions and deliveries |
+| Factory groups | ID, counts by factory TL, product or research, WIP by completion fraction, committed METS and NMTS, completions and deliveries |
 | Intelligence | Authorized spy results only. Survey planet ID and location, Stellium ID and coordinates, habitability, farmland, population and permitted deposit fields |
 
 **Decision** — Player reports normally hide internal deposit IDs.
@@ -506,8 +506,15 @@ Disassembly must account for lost units and reduced capacity.
   An empty site can be claimed by installing population.
 - Assembly and disassembly each require one construction unit per 500 MU of operational equipment.
   Disassembly loses 10% of units.
-  Assembly also creates or extends factory and mine groups.
-  **Open** — Partial 500 MU loads, group selection on extension and loss rounding.
+  **Open** — Partial 500 MU loads and loss rounding.
+- **Decision** — Assembly extends a matching group at the site, retaining its ID, or creates a new group if none matches.
+  - Factories match by the product specified in the order, including the product TL where applicable.
+    The factory's own TL affects throughput, not group selection.
+  - Mines match by deposit number on the site's planet.
+    Only one mining group may work a deposit at a time.
+    Reject a mine TL mismatch rather than opening a second group on the deposit.
+  - Farms match by farm TL (`FRM-<level>`), so different levels form separate groups.
+  - Mixing TLs within a mining or farming group is an error.
 
 ## 5. Transport and jumps
 
@@ -613,7 +620,9 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
 Phase 2 never releases those inputs.
 Keep the full input mass and stored volume of surviving work throughout production.
 Factory damage destroys the affected WIP and its materials together, without returning inputs to storage.
-**Open** — How much WIP is destroyed by partial factory damage.
+**Decision** — After factory damage, destroy only the WIP that exceeds the surviving pipeline's capacity.
+Remove the least complete units first and stop as soon as the remaining work fits.
+If all the work still fits, destroy none.
 All factory products enter storage on delivery, including items that require no assembly.
 Research points are outside this material conversion.
 
@@ -767,12 +776,13 @@ Use unrounded totals before display rounding.
 Exclude ship GOLD wages, stock on hand and unpaid obligations.
 If consumption is zero, the ratio is undefined.
 Report N/A and avoid division by zero.
-**Open** — Birth calculation in that case.
+**Open** — Colony birth rate when food consumption is zero and S.O.L. is undefined.
 
-- **Decision** — Each quarter, apply the colony birth rate to each race's population and add births to that race's UEM.
-  No population growth aboard ships.
-  Rate 0.25%–2.5% of total, increasing with unused habitable land and decreasing with standard of living.
-  **Open** — Exact birth function.
+- **Decision** — For colonies, divide the unrounded S.O.L. by four and treat the result as percentage points per quarter.
+  Clamp that percentage to 0.25%–2.5% without a land adjustment.
+  Add `race_population * clamp(SOL / 4, 0.25, 2.5) / 100` to each race's UEM in phase 19.
+  For example, 0.4881 / 4 = 0.122025 percentage points, so the minimum of 0.25% applies.
+  Ships always have a 0% birth rate, even when S.O.L. is undefined.
   The sample’s 0% births do not establish an exception to the stated minimum.
 - Apply the [death and injury tiers](#deaths-and-injuries) to population losses.
 - **Decision** — Phase 19 applies births, deaths, native UEM promotion to USK, trainee graduation to PRO and annual soldier retirement to PRO.
@@ -811,7 +821,9 @@ Report N/A and avoid division by zero.
   At 20% ration, `R = 0.05` and loss = 20%.
   **Decision** — Accept integer ration percentages from 0% through 250% inclusive.
   At 0%, `R = 0` and the starvation fraction is 100%.
-  **Open** — Should ordering 0% rations trigger immediate rebellion before starvation takes effect, regardless of the normal rebellion threshold?
+  **Decision** — Provisionally, ordering 0% rations sets the chance of rebellion to 100%.
+  This does not set the rebel share of the population to 100% or guarantee a successful takeover.
+  **Open** — Does the rebellion occur immediately or in phase 16, how does it interact with the militia threshold, and when does starvation take effect relative to it?
   **Open** — Ration persistence.
 - Underpayment, underfeeding and especially starvation raise rebellion risk.
   Open-colony crowding also raises risk.

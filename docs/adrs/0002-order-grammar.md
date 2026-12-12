@@ -193,7 +193,7 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 5 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
 | 6 | Mining | 1 | Use the group ID and the planet-local deposit number. |
 | 7 | Transfer | 1 | Require one comma-separated lot and a typed recipient. |
-| 8 | Assemble | 1 | Clarify group creation versus extension. |
+| 8 | Assemble | 1 | Match factories by product, mines by deposit number and farms by farm TL. |
 | 9 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
 | 10 | Survey | 1 | The actor identifies the site. |
 | 11 | Probe | 1 | Type each orbit; duplicate handling remains open. |
@@ -209,6 +209,18 @@ Diplomacy takes place outside the game and requires no order syntax.
 The GM introduces players who both agree to exchange messages.
 This does not change market or station news.
 Submission metadata belongs in CLI documentation and adds no header production to the order language.
+
+### Assembly selects a group without a group ID
+
+Extend the matching group at the site or create a new one if no match exists.
+The [assembly rules](../holford-agent-reference.md#establishment-and-assembly) distinguish the TL of the equipment from the TL of its product.
+
+| Order | Existing group | Result |
+|---|---|---|
+| `colony 12, assemble, 10, FCT-2, CNGD.` | FCT-1 making CNGD | Extend the CNGD group. |
+| `colony 12, assemble, 10, MIN-2, deposit 7.` | MIN-2 on deposit 7 | Extend the deposit's sole mining group. |
+| `colony 12, assemble, 10, MIN-2, deposit 7.` | MIN-1 on deposit 7 | Reject the TL mismatch. |
+| `colony 12, assemble, 10, FRM-2.` | Only FRM-1 | Create a separate FRM-2 group. |
 
 ## 11. Separate parsing from game validation
 
@@ -254,3 +266,4 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 19 | Setup | Transferred CNW supply the build crew first and stay at the destination. |
 | 20 | Trade and pay | Require whole buy and sell quantities. Round lot totals up to whole GOLD and wage rates up to eighths of CNGD. |
 | 21 | Combat | Require 1% through 100% inclusive. |
+| 22 | Assembly | Extend by product, deposit number or farm TL. Never mix TLs in a mine or farm group. |

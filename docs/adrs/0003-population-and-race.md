@@ -83,6 +83,10 @@ Keep one rebel percentage for the entity.
 Apply it uniformly to every group, including allocated people.
 Do not choose particular individuals, reserve a rebel labor pool or store separate rebel balances by race, class or assignment.
 
+Ordering 0% rations provisionally gives a 100% chance of rebellion.
+That chance is distinct from both the population's rebel share and the chance that the rebellion succeeds.
+Timing relative to starvation and the role of the militia threshold remain open.
+
 At 15% rebellion in the example colony:
 
 | Class | Census | Derived rebel share |
@@ -114,10 +118,12 @@ An empty destination takes the incoming percentage.
 ## 7. Births, deaths and promotion preserve race
 
 Colony births enter `UEM` of the parent's race, including foreign races.
-Apply the colony birth rate to each race's population.
-Ships have no population growth.
+Divide the colony's unrounded S.O.L. by four to get quarterly percentage points, bounded below by 0.25% and above by 2.5%.
+Apply that rate separately to each race's population.
+Ships always have a 0% birth rate.
 
-**Example**: At an illustrative 1% birth rate the example colony gains 40 native UEM and 10 UEM-14.
+**Example**: At S.O.L. 4, the quarterly rate is 1%, so the example colony gains 40 native UEM and 10 UEM-14.
+At S.O.L. 0.4881 the minimum rate applies, giving 10 native UEM and 2.5 UEM-14.
 Separately, if everyone in the original census is unallocated, 50 deaths remove 15 native UEM, 10 UEM-14, 15 USK and 10 PRO.
 These examples do not establish the order of demographic events.
 
@@ -206,4 +212,4 @@ Excluding foreign consumption would incorrectly yield 0.5625.
 Phase 19 applies births, ordinary deaths, native UEM promotion to USK, trainee graduation from USK to PRO and annual soldier retirement to PRO.
 Trainees and soldiers drafted in phase 14 of that turn qualify for graduation and retirement respectively.
 Phase 1 applies combat deaths.
-The exact birth function remains open in the rules reference.
+**Open**: What birth rate applies to a colony when zero food consumption leaves S.O.L. undefined?
