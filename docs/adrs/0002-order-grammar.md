@@ -173,30 +173,35 @@ The historical procedure can skip a misplaced order.
 Rejecting the submission would also penalize players for ordering actions that the engine can classify itself.
 Instead, assign each order to its phase and preserve its relative position among orders from the same submission in that phase.
 
-For example, given a transfer, a probe and a second transfer, phase 8 receives both transfers in their original order and phase 12 receives the probe.
+For example, given a transfer, a probe and a second transfer, phase 7 receives both transfers in their original order and phase 11 receives the probe.
+Keep [drafts and disbands](0004-allocations.md#8-later-orders-change-commitments) interleaved in file order during phase 14.
 Keep the original submission for diagnostics.
 This rule does not establish precedence between players or turn simultaneous actions into sequential ones.
 
 ## 10. Review by order family
 
+Reject `assemble` and `disassemble` for every cadre code.
+Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
+`RBL` represents a percentage and cannot be drafted or disbanded.
+
 | Phase | Orders | Forms | Review |
 |---|---|---:|---|
-| 3 | Bombard, invade, raid, support | 5 | Forms are distinguishable; percentage limits need clarification. |
-| 4 | Set up | 1 | Builder retention and same-turn references remain open. |
-| 5 | Disassemble | 1 | The item determines whether a group target is required. |
-| 6 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
-| 7 | Mining | 1 | Settle group and deposit ID scope. |
-| 8 | Transfer | 1 | Require one comma-separated lot and a typed recipient. |
-| 9 | Assemble | 1 | Clarify group creation versus extension. |
-| 10 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
-| 11 | Survey | 1 | The actor identifies the site. |
-| 12 | Probe | 1 | Type each orbit; duplicate handling remains open. |
-| 13 | Espionage | 6 | Quantity precedes the verb. |
-| 14 | Move | 2 | Distinguish orbit and Stellium destinations. |
-| 15 | Draft, disband | 2 | Confirm eligible classes and conversions. |
-| 16 | Pay, ration | 2 | Confirm eligible classes and numeric limits. |
-| 19 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
-| 21 | News | 2 | Distinguish planet and station destinations. |
+| 1 | Bombard, invade, raid, support | 5 | Forms are distinguishable; percentage limits need clarification. |
+| 3 | Set up | 1 | Builder retention and same-turn references remain open. |
+| 4 | Disassemble | 1 | The item determines whether a group target is required. |
+| 5 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
+| 6 | Mining | 1 | Settle group and deposit ID scope. |
+| 7 | Transfer | 1 | Require one comma-separated lot and a typed recipient. |
+| 8 | Assemble | 1 | Clarify group creation versus extension. |
+| 9 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
+| 10 | Survey | 1 | The actor identifies the site. |
+| 11 | Probe | 1 | Type each orbit; duplicate handling remains open. |
+| 12 | Espionage | 6 | Quantity precedes the verb. |
+| 13 | Move | 2 | Distinguish orbit and Stellium destinations. |
+| 14 | Draft, disband | 2 | Apply each order before the next, regardless of cadre type. |
+| 15 | Pay, ration | 2 | Confirm eligible classes and numeric limits. |
+| 18 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
+| 22 | News | 2 | Distinguish planet and station destinations. |
 | | Total | 39 | |
 
 Diplomacy takes place outside the game and requires no order syntax.

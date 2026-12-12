@@ -16,7 +16,7 @@ An event log can show which inputs the factory reserved, what limited production
 The engine must record those reasons when it makes the decisions if we want to explain them later.
 
 The distinction also matters for reports.
-Phase 12 observes ships before phase 14 moves them.
+Phase 11 observes ships before phase 13 moves them.
 The final state alone cannot tell us what each player saw.
 
 | Design | Benefit | Cost |
@@ -25,7 +25,7 @@ The final state alone cannot tell us what each player saw.
 | Events since setup | Reconstruct the history of every change | Replay earlier stages whenever loading a game |
 | Events and stage snapshots | Load directly and retain the history | Store both representations and verify that they agree |
 
-The third option fits the game's 21 ordered phases and the requirement to restore individual stages.
+The third option fits the game's 22 ordered phases and the requirement to restore individual stages.
 The engine can still query the whole world directly while resolving a phase.
 It needs no message broker or asynchronous event delivery.
 
@@ -43,7 +43,7 @@ The field names and quantity encoding are illustrative.
 {
   "sequence": 1842,
   "turn": 7,
-  "phase": 8,
+  "phase": 7,
   "type": "inventory.transferred",
   "data": {
     "from": {"kind": "colony", "id": 12},
@@ -77,7 +77,7 @@ The engine has two distinct responsibilities:
 
 During normal execution, every persistent change to the game world goes through the same application logic used for replay.
 The engine can alternate resolution and application within a stage.
-For example, phase 9 assembly can use stock received in phase 8 because the engine has already applied the transfer.
+For example, phase 8 assembly can use stock received in phase 7 because the engine has already applied the transfer.
 
 For simultaneous actions, the engine evaluates interacting orders against the same starting state, resolves their combined effects and then applies the batch.
 The order in which the log lists those effects does not give one participant priority.
@@ -92,8 +92,8 @@ Some events carry information without changing the physical world.
 - Observations record the recipient and the fields visible at the time of observation.
 - Diagnostics explain outcomes such as a rejected order or a production constraint.
 
-For example, a probe may report an individual ship's ID and mass in phase 12.
-If that ship leaves in phase 14, the report still needs the earlier observation.
+For example, a probe may report an individual ship's ID and mass in phase 11.
+If that ship leaves in phase 13, the report still needs the earlier observation.
 Automatic local sensors have different visibility and approximation rules from probes.
 Recording the permitted values at observation time avoids looking up the ship's later location or revealing extra detail.
 
@@ -120,6 +120,7 @@ Include a stage completion record in the log with the resulting generator checkp
 This lets the next stage continue from the correct random state after rebuilding a missing snapshot.
 
 Snapshots must also preserve ID allocation counters, fractional balances, outstanding commitments, persistent permissions and victory streaks.
+Preserve [actual allocations and standing requirements](adrs/0004-allocations.md) independently of the census so restoring after phase 19 does not prematurely rebuild staffing.
 Reconstructing the next ID from surviving objects would reuse an ID if the most recently allocated object had been deleted.
 Event application must preserve the same counters as normal execution.
 
@@ -187,9 +188,9 @@ Use isolated fixtures based on settled rules rather than the handwritten sample 
 
 | Fixture | What to check |
 |---|---|
-| Phase 8 transfer | Both inventories change together and total quantity stays constant |
-| Phase 2 manufacturing | Fractional WIP survives a stall or split and delivery consumes reservations exactly once |
-| Phase 12 observation followed by phase 14 movement | The recipient sees the earlier observation with only the permitted fields |
+| Phase 7 transfer | Both inventories change together and total quantity stays constant |
+| Phase 21 manufacturing | Fractional WIP survives a stall or split and delivery consumes reservations exactly once |
+| Phase 11 observation followed by phase 13 movement | The recipient sees the earlier observation with only the permitted fields |
 
 For each fixture, run a stage and save its events and snapshot.
 Discard the resulting in-memory state and reconstruct it from the previous snapshot and the saved events alone.

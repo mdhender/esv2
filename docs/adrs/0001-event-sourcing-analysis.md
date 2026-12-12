@@ -18,8 +18,8 @@ These give a history of resolved outcomes practical uses beyond saving a game.
 
 | Game mechanic | Architectural implication |
 |---|---|
-| 21 ordered phases | Each phase provides a natural transaction and snapshot boundary. |
-| Simultaneous resolution in phase 3 | Several decisions need a common starting state before their effects take place. |
+| 22 ordered phases | Each phase provides a natural transaction and snapshot boundary. |
+| Simultaneous resolution in phase 1 | Several decisions need a common starting state before their effects take place. |
 | Transfers before assembly | Effects from one phase must be available to the next. |
 | Sensor reports before movement | Final state cannot reconstruct everything a player observed earlier in the turn. |
 | Manufacturing and work in progress (WIP) | History can explain reservations, partial progress, stalled production and delivery. |
@@ -95,7 +95,7 @@ This example assumes the full transfer succeeded.
 {
   "sequence": 1842,
   "turn": 7,
-  "phase": 8,
+  "phase": 7,
   "type": "inventory.transferred",
   "data": {
     "from": {"kind": "colony", "id": 12},
@@ -220,9 +220,9 @@ Automatic sensors, probes and surveys reveal different information to different 
 Preserve what each player was entitled to observe at the time of observation.
 
 ```text
-Phase 12: Player 3's probe observes ship 45 in Stellium 17.
-Phase 14: Ship 45 moves to Stellium 22.
-Phase 21: The turn concludes.
+Phase 11: Player 3's probe observes ship 45 in Stellium 17.
+Phase 13: Ship 45 moves to Stellium 22.
+Phase 22: The turn concludes.
 ```
 
 Looking up the ship in the final state would give the wrong location for the earlier probe report.
@@ -308,7 +308,8 @@ Generation stays outside the engine under either option.
 
 ### Option A: Initial snapshot
 
-The generator creates the initial game state.
+The generator supplies the initial world and default survey orders.
+The engine runs the [normal allocator](0004-allocations.md#11-turn-0-initializes-the-first-cycle) before the first ordinary turn.
 The store saves that state as the authoritative starting point, including ID counters and the initial random checkpoint.
 Event sourcing begins with subsequent game operations.
 
@@ -354,7 +355,7 @@ That costs more than directly modifying a Go struct and saving it, but gives the
 
 ### Storage volume
 
-Saving 21 complete snapshots per turn may eventually consume more space than the event logs themselves.
+Saving 22 complete snapshots per turn may eventually consume more space than the event logs themselves.
 Start with snapshots at every phase as requested.
 Measure actual game sizes before introducing compression, incremental snapshots or other storage optimizations.
 
@@ -364,9 +365,9 @@ Build a small prototype covering three representative mechanics before implement
 
 | Prototype | What it tests |
 |---|---|
-| Phase 8 transfers | Inventory accounting, typed object identity, event application and conservation |
-| Phase 2 manufacturing | Fractional quantities, persistent WIP, commitments and delayed effects |
-| Phase 12 followed by phase 14 | Historical observations and reports that differ from final state |
+| Phase 7 transfers | Inventory accounting, typed object identity, event application and conservation |
+| Phase 21 manufacturing | Fractional quantities, persistent WIP, commitments and delayed effects |
+| Phase 11 followed by phase 13 | Historical observations and reports that differ from final state |
 
 These exercise different architectural problems without requiring us to settle the entire ruleset.
 Use isolated fixtures derived from settled rules.

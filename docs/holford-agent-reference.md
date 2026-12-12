@@ -34,33 +34,33 @@ Document the submission format in the CLI specification.
 
 | Phase | Execute in ascending order |
 |---:|---|
-| 1 | Resolve mining and farming. |
-| 2 | Resolve factory output and work in progress (WIP). |
-| 3 | Resolve combat orders simultaneously. |
-| 4 | Establish ships and colonies. |
-| 5 | Disassemble. |
-| 6 | Enter build changes. |
-| 7 | Enter mining changes. |
-| 8 | Transfer. |
-| 9 | Assemble. |
-| 10 | Resolve market and station activity, including station permissions. |
-| 11 | Survey. |
-| 12 | Compile probes and automatic sensor reports. |
-| 13 | Execute espionage. |
-| 14 | Move ships. |
-| 15 | Draft and disband. |
-| 16 | Enter pay and ration changes. |
-| 17 | Resolve rebellion. |
-| 18 | Increase the entity's rebel percentage. |
-| 19 | Process naming, control, release and colonization permissions. |
-| 20 | Calculate population increases. |
-| 21 | Compile news. |
+| 1 | Resolve combat orders simultaneously. |
+| 2 | Release and rebuild labor and material allocations. |
+| 3 | Establish ships and colonies. |
+| 4 | Disassemble. |
+| 5 | Enter build changes. |
+| 6 | Enter mining changes. |
+| 7 | Transfer. |
+| 8 | Assemble. |
+| 9 | Resolve market and station activity, including station permissions. |
+| 10 | Survey. |
+| 11 | Compile probes and automatic sensor reports. |
+| 12 | Execute espionage. |
+| 13 | Move ships. |
+| 14 | Draft and disband in orders-file order. |
+| 15 | Enter pay and ration changes. |
+| 16 | Resolve rebellion. |
+| 17 | Increase the entity's rebel percentage. |
+| 18 | Process naming, control, release and colonization permissions. |
+| 19 | Apply births and deaths to the census without reallocating labor. |
+| 20 | Resolve mining and farming. |
+| 21 | Resolve factory output and work in progress (WIP). |
+| 22 | Compile news. |
 
-Disband and permission placements follow the sample order file.
-Production precedes changes to groups.
+**Decision** — Production follows group changes and population updates, immediately before news.
 Transfers can supply same-turn assembly.
-Phase 12 observes pre-jump state.
-Phase 18 increases cannot trigger the phase 17 check retroactively.
+Phase 11 observes pre-jump state.
+Phase 17 increases cannot trigger the phase 16 check retroactively.
 
 For each player with `n` controlled planets, qualify iff `n >= 100` and every rival count `r` satisfies `2*r <= n`.
 Increment that player's streak on qualification, reset on failure.
@@ -68,8 +68,36 @@ Win at four consecutive qualifying turns.
 At 101 planets the leader qualifies if the strongest rival has 50.
 A rival with 51 breaks the streak.
 
-**Open** — Exact evaluation points for victory, food and wage settlement, mortality, retirement, training and research credit are absent from the sequence.
+**Open** — Exact evaluation points for victory, food and wage settlement, retirement, training and research credit are absent from the sequence.
 No general tie breaker within phases.
+
+### Allocation cycle
+
+**Decision** — Phase 2 is a separate engine phase with no player orders.
+See [ADR 0004](adrs/0004-allocations.md) for the lifecycle and examples.
+Turn 0 uses the same allocator to supply turn 1 and creates default orders to survey each player's home world and its Star System.
+
+Phase 19 changes the census without revising allocations, so recorded assignments can exceed surviving labor until phase 2 of the next turn.
+Phases 20 and 21 use the current turn's allocations.
+Carry them through the next turn's phase 1 and apply combat deaths before rebuilding.
+Preserve both values through rollover and restore.
+
+1. Expire temporary assignments, including survey and transport work, at the start of phase 2.
+2. Release labor and material allocations while preserving standing commitments and factory-owned WIP.
+   Rebuild available pools from actual surviving population and storage, without adding back consumed or lost resources.
+3. Staff pre-existing cadres first, in alphabetical order: `CNW`, `SPY`, then `TRN` including instructors.
+   Use each entity's standing total by cadre type, regardless of draft age or order ID.
+   Staff as much as possible and retry the full outstanding requirement next cycle.
+4. Allocate remaining resources to continuing activities.
+   Factory, farming and mining groups draw in ascending group ID order.
+
+**Decision** — Execute new drafts and disbands together in phase 14, in the order they appear in the player's orders file.
+Apply each change before the next order, including any personnel it releases.
+Do not sort new orders by cadre type or process all disbands first.
+Carry the resulting standing totals into the next allocation cycle.
+
+**Example** — With 1200 PRO and sufficient USK and SLD, existing requirements of 700 CNW and 900 SPY receive 700 CNW and 500 SPY even if the spies were drafted first.
+The remaining requirement for 400 SPY survives the shortage.
 
 ## 2. Order language
 
@@ -135,6 +163,8 @@ The code does not authorize an action that the rules for that order exclude.
 | Technology | `TL-<level>` | Technology level, e.g. `TL-6` |
 
 `CNW`, `SPY` and `TRN` identify allocations within the census.
+**Decision** — Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
+Reject all cadre codes in `assemble` and `disassemble` orders.
 `RBL` denotes a percentage of the entity's population, not a separate allocation.
 `RSCH` denotes points, while `research` is a build change action.
 Reject `FOD`, `STUN` and spelled-out item names.
@@ -172,45 +202,45 @@ Use `colony` for a trade station in these fields.
 The `station` keyword in `news` specifically requires a trade station and uses its colony ID.
 
 ```text
-03  <id>, bombard, <defender>, <pct>.
-03  <id>, invade, <defender>, <pct>.
-03  <id>, raid, <defender>, <pct>, <item>.
-03  <id>, support, <defender>, <pct>.
-03  <id>, support, <attacker>, <defender>, <pct>.
-04  set up, <kind>, <source>, transfer, <lot>{, <lot>}, end.
-05  <id>, disassemble, <lot>[, <group-target>].
-06  <id>, build change, factory group <group-id>, <product-or-action>.
-07  <id>, mining, mine group <group-id>, deposit <deposit-id>.
-08  <source>, transfer, <lot>, <recipient>.
-09  <id>, assemble, <lot>[, <group-target>].
-10  <id>, buy, <qty>, <item>, <price>.
-10  <id>, sell, <qty>, <item>, <price>.
-10  <id>, buy, TL-<level>, <price>.
-10  <id>, sell, TL-<level>, <price>.
-10  station <station-id>, permission, <proxy>, <decision>.
-11  <id>, survey.
-12  <id>, probe, orbit <orbit-id>{, orbit <orbit-id>}.
-13  <id>, <qty>, check rebels.
-13  <id>, <qty>, convert rebels.
-13  <id>, <qty>, check for spies.
-13  <id>, <qty>, attack spies, <defender>.
-13  <id>, <qty>, incite rebels, <defender>.
-13  <id>, <qty>, information, <defender>.
-14  ship <ship-id>, move, orbit <orbit-id>.
-14  ship <ship-id>, move, stellium <stellium-id>.
-15  <id>, draft, <lot>.
-15  <id>, disband, <lot>.
-16  <id>, pay, <wage>, <population-class>.
-16  <id>, ration, <pct>.
-19  empire <empire-id>, control, planet <planet-id>.
-19  empire <empire-id>, un-control, planet <planet-id>.
-19  stellium <stellium-id>, name, "<name>".
-19  planet <planet-id>, name, "<name>".
-19  ship <ship-id>, name, "<name>".
-19  colony <colony-id>, name, "<name>".
-19  <proxy>, permission to colonize, planet <planet-id>.
-21  news, planet <planet-id>, "<text>"[, "<signature>"].
-21  news, station <station-id>, "<text>"[, "<signature>"].
+01  <id>, bombard, <defender>, <pct>.
+01  <id>, invade, <defender>, <pct>.
+01  <id>, raid, <defender>, <pct>, <item>.
+01  <id>, support, <defender>, <pct>.
+01  <id>, support, <attacker>, <defender>, <pct>.
+03  set up, <kind>, <source>, transfer, <lot>{, <lot>}, end.
+04  <id>, disassemble, <lot>[, <group-target>].
+05  <id>, build change, factory group <group-id>, <product-or-action>.
+06  <id>, mining, mine group <group-id>, deposit <deposit-id>.
+07  <source>, transfer, <lot>, <recipient>.
+08  <id>, assemble, <lot>[, <group-target>].
+09  <id>, buy, <qty>, <item>, <price>.
+09  <id>, sell, <qty>, <item>, <price>.
+09  <id>, buy, TL-<level>, <price>.
+09  <id>, sell, TL-<level>, <price>.
+09  station <station-id>, permission, <proxy>, <decision>.
+10  <id>, survey.
+11  <id>, probe, orbit <orbit-id>{, orbit <orbit-id>}.
+12  <id>, <qty>, check rebels.
+12  <id>, <qty>, convert rebels.
+12  <id>, <qty>, check for spies.
+12  <id>, <qty>, attack spies, <defender>.
+12  <id>, <qty>, incite rebels, <defender>.
+12  <id>, <qty>, information, <defender>.
+13  ship <ship-id>, move, orbit <orbit-id>.
+13  ship <ship-id>, move, stellium <stellium-id>.
+14  <id>, draft, <lot>.
+14  <id>, disband, <lot>.
+15  <id>, pay, <wage>, <population-class>.
+15  <id>, ration, <pct>.
+18  empire <empire-id>, control, planet <planet-id>.
+18  empire <empire-id>, un-control, planet <planet-id>.
+18  stellium <stellium-id>, name, "<name>".
+18  planet <planet-id>, name, "<name>".
+18  ship <ship-id>, name, "<name>".
+18  colony <colony-id>, name, "<name>".
+18  <proxy>, permission to colonize, planet <planet-id>.
+22  news, planet <planet-id>, "<text>"[, "<signature>"].
+22  news, station <station-id>, "<text>"[, "<signature>"].
 ```
 
 - The two-digit phase column is metadata.
@@ -448,8 +478,8 @@ Disassembly must account for lost units and reduced capacity.
   Return builders to source unless ordered to stay.
   An empty site can be claimed by installing population.
 - Assembly and disassembly each require one construction unit per 500 MU of operational equipment.
-  Disassembly loses 10% of units except spies and construction workers.
-  Assembly also assigns cadres and creates or extends factory and mine groups.
+  Disassembly loses 10% of units.
+  Assembly also creates or extends factory and mine groups.
   **Open** — Partial 500 MU loads, group selection on extension and loss rounding.
 
 ## 5. Transport and jumps
@@ -538,6 +568,8 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
 - Manufacturing requires four quarters of work.
   Track quantity by progress, reserve inputs from available storage, preserve stalled WIP.
   Resource, labor or fuel shortages affect all factory units in the colony regardless of product.
+  **Decision** — Allocate resources by group seniority after existing cadres in phase 2.
+  **Open** — How colony-wide production shortages interact with the group allocations established in phase 2.
   A partially productive quarter advances only the supported quantity.
 - Change product via `build change` with `retool`.
   Finish WIP first.
@@ -550,13 +582,16 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
 
 ### Factory material conservation
 
-**Decision** — Phase 2 reserves METS and NMTS for each new manufacturing lot.
-Keep its full input mass and stored volume throughout production.
+**Decision** — In phase 21 move METS and NMTS from storage into the factory group's WIP when each lot starts.
+Phase 2 never releases those inputs.
+Keep the full input mass and stored volume of surviving work throughout production.
+Factory damage destroys the affected WIP and its materials together, without returning inputs to storage.
+**Open** — How much WIP is destroyed by partial factory damage.
 All factory products enter storage on delivery, including items that require no assembly.
 Research points are outside this material conversion.
 
-1. For quantity `q` and recipe `(M,N)`, reserve `q*M` METS and `q*N` NMTS once.
-   Remove these amounts from availability for other production, sales or transfers.
+1. For quantity `q` and recipe `(M,N)`, move `q*M` METS and `q*N` NMTS out of storage once.
+   The group holds these amounts outside the pools available for other production, sales or transfers.
    Include them in physical inventory exactly once.
 2. Advance progress without changing the reservation.
    A 25% complete lot holds its entire input allocation.
@@ -677,7 +712,9 @@ Count each person in exactly one tier and skip empty tiers.
 Within each tier, distribute up to its available population proportionally to the size of each group in that tier.
 Only the excess over the tier's population reaches the next tier.
 Use the same tier balances for a single loss event so an injured person cannot be counted twice.
-Reduce the affected allocations along with the people lost to those tasks or cadres.
+Record losses against the census without cancelling standing commitments.
+Phase 19 mortality leaves allocations unchanged until the next phase 2.
+Apply phase 1 losses only to survivors, never to people already lost in phase 19.
 `RBL` is a percentage across all tiers, never a separate pool.
 Noncombat deaths remain 0.0625% of the population per turn.
 
@@ -722,11 +759,11 @@ The fixture in section 11 displays four decimal places.
   Draft soldiers from USK up to the existing soldier count at draft time.
   Voluntary disband → USK.
   Annual retirement converts 5% of soldiers to PRO.
-  Assembly reserves spy and CNW members.
-  Disassembly releases them.
   Robots cannot form spies.
-- **Open** — Order examples also draft/disband CNW and disband trainees.
-  Conversion details, trainee wages and onboarding of the first soldier are unspecified.
+- **Decision** — Drafts and disbands update [standing cadre totals](#allocation-cycle) by type.
+  Drafting reserves personnel and disbanding releases assigned personnel without construction costs or disassembly losses.
+  A disband reduces the standing requirement, not just this cycle's staffing.
+  **Open** — Trainee disband details, trainee wages and onboarding of the first soldier.
 - **Decision** — Pay rates do not vary by race and persist until changed.
   All UEM are unpaid, including all foreign population.
   Ship crew are professionals paid 0.01 GOLD per unit per turn.

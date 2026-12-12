@@ -54,7 +54,9 @@ The engine therefore needs no race selection or tie breaker when forming a cadre
 | `TRN` | Trainees | Reserve 1 native USK per trainee and 1 native PRO per 100 trainees. |
 | `RBL` | Rebels | Derive a share of every group without reserving workers. |
 
-For each class, subtract all active allocations from its census count to determine availability.
+At [phase 2](0004-allocations.md#5-rebuild-from-actual-resources), rebuild each pool from the surviving census and subtract allocations as they are made.
+Phase 19 updates the census without changing allocations used for production and carried through the next turn's combat.
+An allocation deficit is not negative availability and does not cancel a standing commitment.
 Allocating a person does not create a second person or remove the first from the census.
 Releasing an allocation restores availability without increasing the census.
 
@@ -140,7 +142,8 @@ The task pool consists of 45 USK and 15 PRO, and the cadre pool consists of 20 C
 | 170 | 100 | 45 | 15 | 5 | 5 |
 
 At 120 losses the task pool absorbs only the remaining 20 in its 3:1 ratio.
-At 170 losses the final 10 come from the cadre pool, leaving 15 complete CNW.
+At 170 losses the final 10 come from the cadre pool, leaving the people for 15 complete CNW.
+This does not disband the other five commitments or rewrite phase 19 allocations.
 Deaths reduce the census, while wounded people who become UEM remain in the census under their original race.
 
 ### Promotion uses the entire census as the denominator
@@ -177,7 +180,8 @@ Excluding foreign consumption would incorrectly yield 0.5625.
 
 - Each population unit has exactly one race and one base class.
 - Every foreign unit is UEM and contributes to the population total exactly once.
-- Allocations never exceed the native pool and cannot be reused for another task during the turn.
+- Newly rebuilt allocations fit the surviving native pools and never assign the same people twice.
+- A later census deficit can persist until the next phase 2 without changing the allocation used for production.
 - Creating or releasing an allocation changes availability without changing the census.
 - Rebellion changes neither the census nor labor availability.
 - Ordinary transfers conserve population by race and class and preserve the combined implied rebel quantity.
@@ -197,5 +201,5 @@ Excluding foreign consumption would incorrectly yield 0.5625.
 | Can pay vary by race? | No, all foreign population is unpaid UEM. |
 | Who shares S.O.L.? | All races in one entity. |
 
-These rulings do not specify the exact birth function or timing of population changes.
-Those questions remain in the rules reference.
+Phase 19 applies births and deaths, while phase 1 applies combat deaths.
+The exact birth function and timing of training and retirement remain open in the rules reference.
