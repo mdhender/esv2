@@ -2,6 +2,8 @@
 
 - Commit directly to `main`.
   Do not create or use other branches.
+- Prefer one sentence per source line in Markdown documentation, following [the rules reference](docs/holford-agent-reference.md).
+  Indent continuation lines under list items so diffs isolate individual sentence changes.
 
 ## Game rules
 
