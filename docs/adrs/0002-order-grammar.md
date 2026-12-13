@@ -11,7 +11,7 @@ This record preserves the review of all 46 forms, the alternatives considered an
 ## 1. Commas separate fields, never digits
 
 The manual uses commas both as thousands separators and as field delimiters.
-In the old probe syntax, `1,234` could mean one orbit or two.
+In the old probe syntax, `1,234` could mean one planet or two.
 Making the distinction depend on a space would let a formatting change alter a player's intent.
 
 Use `25600` in orders, even if a report displays `25,600`.
@@ -19,8 +19,8 @@ Outside quoted text and comments, a comma always separates fields.
 
 ```text
 colony 555, buy, 25600, STU, 0.01.
-ship 31, probe, orbit 1234.
-ship 31, probe, orbit 1, orbit 234.
+ship 31, probe, planet 1234.
+ship 31, probe, planet 1, planet 234.
 ```
 
 ## 2. Quantity and item occupy separate fields
@@ -47,8 +47,8 @@ For example, `deposit 7` on two different planets identifies two different depos
 This keeps the same object recognizable across orders and prevents ID collisions from changing the interpretation.
 
 ```text
-ship 88, probe, orbit 23.
-ship 88, move, orbit 23.
+ship 88, probe, planet 23.
+ship 88, move, planet 23.
 ship 88, move, stellium 23.
 empire 7, control, planet 437.
 planet 437, name, "Haven".
@@ -158,7 +158,7 @@ Only setup can continue across lines, and even there a string cannot cross a lin
 ```text
 set up, SHP, colony 29,
   transfer, 50000, STU.
-ship 89, move, orbit 24.
+ship 89, move, planet 24.
 ```
 
 Before engine processing, the parser reports syntax errors to the player and retains valid orders.
@@ -195,9 +195,9 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 8 | Assemble | 1 | Match factories by product, mines by deposit number and farms by farm TL. |
 | 9 | Buy, sell, permission | 5 | Technology trades use `TL-` and omit quantity. |
 | 10 | Survey | 1 | The actor identifies the site. |
-| 11 | Probe | 5 | Accept an orbit list (orbits only) or a single Stellium, Star, ship or colony target; execute repeated targets separately in order. |
+| 11 | Probe | 5 | Accept a planet list (planets only) or a single Stellium, Star, ship or colony target; execute repeated targets separately in order. |
 | 12 | Espionage | 6 | Quantity precedes the verb. |
-| 13 | Move | 2 | Distinguish orbit and Stellium destinations. |
+| 13 | Move | 2 | Distinguish planet and Stellium destinations. |
 | 14 | Draft, disband | 2 | Apply each order before the next, regardless of cadre type. |
 | 15 | Pay, ration | 2 | Pay USK, PRO or SLD. Accept 0% through 250% rations. |
 | 18 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
@@ -211,20 +211,20 @@ Submission metadata belongs in CLI documentation and adds no header production t
 
 ### Probe targets and repeated probes
 
-Probe orders accept five target forms: a list of one or more `orbit` references, or a single `stellium`, `star`, `ship` or `colony` reference.
-Only the orbit form accepts a list, and every item in that list must be an `orbit`.
-Single-target forms reject additional targets and cannot be mixed with orbits in one order.
+Probe orders accept five target forms: a list of one or more `planet` references, or a single `stellium`, `star`, `ship` or `colony` reference.
+Only the planet form accepts a list, and every item in that list must be a `planet`.
+Single-target forms reject additional targets and cannot be mixed with planets in one order.
 
 ```text
-ship 31, probe, orbit 82, orbit 84.
-ship 31, probe, orbit 82, orbit 82.
+ship 31, probe, planet 82, planet 84.
+ship 31, probe, planet 82, planet 82.
 ship 31, probe, stellium 17.
 ship 31, probe, star 24.
 ship 31, probe, ship 45.
 ship 31, probe, colony 12.
 ```
 
-With two probes available, `ship 31, probe, orbit 82, orbit 82.` uses both and records two observations.
+With two probes available, `ship 31, probe, planet 82, planet 82.` uses both and records two observations.
 Keep both occurrences even if the observations agree.
 Repeated single-target probe orders likewise consume capacity separately and record their own observations.
 
@@ -255,7 +255,7 @@ Static validation   Vocabulary, required fields, types and fixed bounds
 Engine              Ownership, availability, permissions and resolution
 ```
 
-For example, the parser can recognize `ship 88, move, orbit 99999.` without loading a game.
+For example, the parser can recognize `ship 88, move, planet 99999.` without loading a game.
 The engine checks that both objects existed at submission and that the player still controls a ship that can reach the destination at execution.
 This preserves the distinction between submitted intent and resolved outcomes described in [ADR 0001](0001-event-sourcing-analysis.md).
 
@@ -287,4 +287,4 @@ This preserves the distinction between submitted intent and resolved outcomes de
 | 22 | Assembly | Extend by product, deposit number or farm TL. Never mix TLs in a mine or farm group. |
 | 23 | Quantities | Require positive integers for all order quantities. Prices, wages and percentages have separate rules. |
 | 24 | Probes | Preserve every occurrence of a target, including duplicates. |
-| 25 | Probe targets | Accept a list of orbits (orbits only) or a single `stellium`, `star`, `ship` or `colony` target. |
+| 25 | Probe targets | Accept a list of planets (planets only) or a single `stellium`, `star`, `ship` or `colony` target. |

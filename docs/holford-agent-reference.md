@@ -260,7 +260,7 @@ The `station` keyword in `news` specifically requires a trade station and uses i
 09  <id>, sell, TL-<level>, <price>.
 09  station <station-id>, permission, <proxy>, <decision>.
 10  <id>, survey.
-11  <id>, probe, orbit <orbit-id>{, orbit <orbit-id>}.
+11  <id>, probe, planet <planet-id>{, planet <planet-id>}.
 11  <id>, probe, stellium <stellium-id>.
 11  <id>, probe, star <star-id>.
 11  <id>, probe, ship <ship-id>.
@@ -271,7 +271,7 @@ The `station` keyword in `news` specifically requires a trade station and uses i
 12  <id>, <qty>, attack spies, <defender>.
 12  <id>, <qty>, incite rebels, <defender>.
 12  <id>, <qty>, information, <defender>.
-13  ship <ship-id>, move, orbit <orbit-id>.
+13  ship <ship-id>, move, planet <planet-id>.
 13  ship <ship-id>, move, stellium <stellium-id>.
 14  <id>, draft, <lot>.
 14  <id>, disband, <lot>.
@@ -333,10 +333,11 @@ The `station` keyword in `news` specifically requires a trade station and uses i
   Idled factory units start no new lots, keep working until their WIP is delivered and then stand idle.
   Until then they keep their labor, fuel and committed materials.
   Lowering the idle count returns units to work, and they start new lots in the next phase 21.
-- **Decision** — Orders identify Stellia, Stars, orbits and planets by integer ID, never by display location.
+- **Decision** — Orders identify Stellia, Stars and planets by integer ID, never by display location.
   A Star ID identifies one Star without its Stellium coordinates or letter.
-  An orbit ID identifies one orbit without a separate Star qualifier.
-  A planet ID identifies the planet itself, independently of its orbit ID.
+  A planet ID identifies one planet, and with it the planet's Star and orbit number.
+  Orbits have no ID, so orders that the manual aims at an orbit name a planet instead.
+  An empty orbit is never the target of an order.
 - Validate against available units at execution.
   Missing prerequisite prevents action.
   Quantitative shortages can yield partial execution.
@@ -358,13 +359,13 @@ colony 12, mining, mine group 18, deposit 40.
 colony 12, idle, farm group 9, 18%.
 colony 12, idle, farm group 9, 250. // 250 units idle
 colony 12, idle, farm group 9, 0%. // whole group works
-ship 31, probe, orbit 82, orbit 84, orbit 85.
-ship 31, probe, orbit 82, orbit 82. // two probes
+ship 31, probe, planet 82, planet 84, planet 85.
+ship 31, probe, planet 82, planet 82. // two probes
 ship 31, probe, stellium 17.
 ship 31, probe, star 24.
 ship 31, probe, ship 45.
 ship 31, probe, colony 12.
-ship 88, move, orbit 23.
+ship 88, move, planet 23.
 ship 88, move, stellium 23.
 planet 437, name, "  New   Haven  ". // New Haven
 empire 7, control, planet 437.
@@ -372,13 +373,13 @@ news, planet 437, "Buying // selling fuel.", "Agent \"J\"".
 news, station 437, "Selling fuel.".
 ```
 
-Reject `88, move, orbit 23.` and `ship 88, move, 23.` because each omits a required type.
+Reject `88, move, planet 23.` and `ship 88, move, 23.` because each omits a required type.
 Reject bare `FCT`, suffixed `CNW-2`, `FOOD-2` and `RSCH-2`, and entity references such as `ship 88-2`.
 Reject `colony 12, idle, group 9, 10%.` because it omits the group kind, and `colony 12, idle, farm group 9.` because it omits the count or percentage.
 Reject `colony 12, transfer, 100 METS, ship 12.` because the lot lacks a comma.
 Reject `colony 12, transfer, 0, METS, ship 12.` and `colony 12, transfer, 0.5, METS, ship 12.` because quantities must be positive integers.
 Reject `ship 31, survey.// comment` because the comment marker touches the terminator.
-Reject `ship 31, probe, ship 45, ship 46.` and `ship 31, probe, orbit 82, ship 45.` because only the orbit form accepts a list and every item in that list must be an orbit.
+Reject `ship 31, probe, ship 45, ship 46.` and `ship 31, probe, planet 82, ship 45.` because only the planet form accepts a list and every item in that list must be a planet.
 
 ## 3. World and reports
 
@@ -389,9 +390,10 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
   Ten inhabited Stellia each contain one inhabited planet with 25 player nations forming one race.
   Initial home nation TL = 1.
   Movement is hidden.
-- **Decision** — Assign each Stellium, Star, orbit and planet a unique integer ID within its kind across the entire game.
+- **Decision** — Assign each Stellium, Star and planet a unique integer ID within its kind across the entire game.
   Allocate IDs in increasing order and never reuse them.
   Star letters are local to a Stellium and orbit numbers are local to a Star System.
+  Orbits have no ID.
 - Coordinates are three integers in `0..30`, displayed with two digits each.
   **Decision** — Each Stellium contains 1–5 Stars at the same coordinate, distinguished by letters A through E.
   **Decision** — Each Star has 1–10 planets in orbits 1–10, numbered outward.
@@ -406,9 +408,9 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
   At most 40 deposits per planet.
   Each starts with 1,000,000–99,000,000 units of one resource, GOLD, FUEL, metallics (METS) or non-metallics (NMTS).
   **Decision** — Every planet, including asteroid belts and gas giants, has at least one deposit.
-- **Decision** — Whenever a report identifies a Stellium, Star, orbit or planet, show both its ID and its location.
+- **Decision** — Whenever a report identifies a Stellium, Star or planet, show both its ID and its location.
   Display a Stellium as `X/Y/Z` and a Star as `X/Y/Z/letter`.
-  For an orbit or planet, append the orbit number directly to the Star letter.
+  For a planet, append its orbit number directly to the Star letter.
   **Example** — `Planet 437 (04/12/09/B4)` is in orbit 4 of Star B, distinct from orbit 4 of Star A at `04/12/09/A4`.
   The order `empire 7, control, planet 437.` refers to that planet by typed ID.
 - **Decision** — Build reports outside the engine from event logs alone, including initial reports.
@@ -430,8 +432,8 @@ Boundaries 99 → 1, 100 → 2.
 Apply only to fields marked approximate.
 Probe masses have no explicit approximation qualifier.
 
-**Decision** — Probe orders accept a list of one or more `orbit` targets or a single `stellium`, `star`, `ship` or `colony` target.
-Only the orbit form accepts multiple targets, and every target in that list must be an orbit.
+**Decision** — Probe orders accept a list of one or more `planet` targets or a single `stellium`, `star`, `ship` or `colony` target.
+Only the planet form accepts multiple targets, and every target in that list must be a planet.
 Execute each probe occurrence in order, including repeated destinations, subject to sensor capacity.
 Each execution consumes one probe and records its own observation.
 
@@ -442,7 +444,7 @@ See sections 4, 6, 7 and 11 for calculations.
 
 | Section | Fields |
 |---|---|
-| Header | Game, turn, player, date, site type, name, site ID, location with applicable Stellium, Star, orbit and planet IDs |
+| Header | Game, turn, player, date, site type, name, site ID, location with applicable Stellium, Star and planet IDs |
 | Vital statistics | TL, standard of living (S.O.L.), deaths %, births %, pay rates and rations % |
 | Totals | Base population, mass in MU, volume capacity, occupied and available volume, total and unused transport capacity, employed USK and PRO |
 | Flows | Fuel used by activity, resources mined, METS and NMTS used, FOOD consumed and produced, CNGD paid and produced |
@@ -614,13 +616,13 @@ Source lines 441–494, 699–715, 1614–1643.
   Range checks, fuel and listed distances use the rounded figure.
   **Open** — Mixed-TL activation order.
 - Within one Star System, orbit to orbit → 0.1 ly.
-  From orbit 11 the destination orbit ID identifies both the Star and its orbit.
+  From orbit 11 the destination planet ID identifies both the Star and its orbit.
   Between Stellia → interstellar order, any origin orbit, listed distance to the destination Stellium, destination orbit 11.
-  Between two Stars of the same Stellium → interstellar order, 0.2 ly, any origin and destination orbit.
-  The destination orbit ID also identifies the destination Star in this exception.
+  Between two Stars of the same Stellium → interstellar order, 0.2 ly, any origin orbit and any destination planet.
+  The destination planet ID also identifies the destination Star in this exception.
   **Decision** — The exception applies to any Stellium with more than one Star.
   The manual describes only a binary Stellium, which is one example.
-  **Example** — In a binary Stellium, a ship in orbit 4 of Star A jumps 0.2 ly to orbit 7 of Star B with one interstellar order.
+  **Example** — In a binary Stellium, a ship in orbit 4 of Star A jumps 0.2 ly to the planet in orbit 7 of Star B with one interstellar order.
 
 ## 6. Production, research and technology
 

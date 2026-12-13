@@ -119,7 +119,7 @@ Persist enough digits to recover each fractional `float64` value without applyin
 The engine queries the current world when resolving orders.
 The state must contain everything needed to continue processing:
 
-- Players, Stellia, Stars, orbits, planets, colonies, ships and other game objects.
+- Players, Stellia, Stars, planets, colonies, ships and other game objects.
 - Inventories, populations, production groups and WIP.
 - Permissions, relationships, victory streaks and persistent settings.
 - Outstanding commitments and delayed effects.

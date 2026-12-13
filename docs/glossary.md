@@ -8,7 +8,8 @@
 - **ID**: A positive, increasing integer unique within an object kind for the life of the game.
   Zero means no value.
   All group types share one game-wide sequence.
-  Each Stellium, Star, orbit and planet has its own ID.
+  Each Stellium, Star and planet has its own ID.
+  Orbits have no ID.
 - **Location**: A display address consisting of the Stellium coordinates, followed where applicable by the Star letter (A–E) and the local orbit number.
   Orders use IDs and reports show both IDs and locations.
 - **Star**: A single star in a Stellium.
