@@ -385,6 +385,7 @@ Reject `ship 31, probe, ship 45, ship 46.` and `ship 31, probe, orbit 82, ship 4
 Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
 
 - Generate a Cluster of 100 Stellia with game-specific locations.
+  See [ADR 0009](adrs/0009-stellium-coordinates.md) for the generator.
   Ten inhabited Stellia each contain one inhabited planet with 25 player nations forming one race.
   Initial home nation TL = 1.
   Movement is hidden.
@@ -608,7 +609,9 @@ Source lines 441–494, 699–715, 1614–1643.
   For equal TL, **derived** active count = `ceil(load/(1000*t))`.
   Require sufficient capacity.
   Fuel = `40 * distance * active_count`.
-  **Open** — Mixed-TL activation order and distance precision.
+  **Decision** — The distance between Stellia is Euclidean, rounded up to a whole light-year.
+  Range checks, fuel and listed distances use the rounded figure.
+  **Open** — Mixed-TL activation order.
 - Within one Star System, orbit to orbit → 0.1 ly.
   From orbit 11 the destination orbit ID identifies both the Star and its orbit.
   Between Stellia → interstellar order, any origin orbit, listed distance to the destination Stellium, destination orbit 11.

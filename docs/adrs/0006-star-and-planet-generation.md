@@ -11,7 +11,7 @@ Generation runs outside the engine and draws as [ADR 0008](0008-deterministic-ra
 
 ## 1. Each Stellium rolls for its Star count
 
-Roll 1d100 for each Stellium.
+Roll 1d100 for each Stellium as it is created, during the coordinate step of [ADR 0009](0009-stellium-coordinates.md).
 
 | Roll | Stars |
 |---|---:|
@@ -22,6 +22,7 @@ Roll 1d100 for each Stellium.
 | 100 | 5 |
 
 Letter the Stars of each Stellium A through E in order.
+Assign Star IDs as each Stellium is created, in letter order, so Star IDs follow Stellium ID order.
 
 ## 2. The cluster's planet count scales with its Star count
 
