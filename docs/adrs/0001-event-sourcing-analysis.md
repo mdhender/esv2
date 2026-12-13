@@ -64,14 +64,14 @@ A synchronous Go library can work with game objects and produce events without a
   │ Orders      │── input adapter ──► │ In-memory state   │
   │ Snapshots   │                     │ Orders            │
   │ Event logs  │                     │ Phase resolution  │
-  │ Checkpoints │◄─ output adapter ── │ Event application │
+  │ Manifests   │◄─ output adapter ── │ Event application │
   └─────────────┘                     └───────────────────┘
 
   Event logs ──► Player visibility filter ──► Report builder ──► Reports
 ```
 
 The CLI loads the store and calls the input adapter to build the engine model.
-The engine receives the current state, applicable orders and a source of randomness.
+The engine receives the current state, including the master seed, and the applicable orders.
 It owns the rules and phase ordering and returns an updated game state and a sequence of events.
 The CLI uses the output adapter to convert the results to the store representation and saves the completed stage.
 
@@ -125,15 +125,16 @@ The state must contain everything needed to continue processing:
 - Outstanding commitments and delayed effects.
 - Turn and phase position.
 - ID allocation counters for each sequence, including IDs of deleted objects in the allocation history.
-- Random generator state or equivalent reproducibility information.
+- The master seed, from which every random draw derives as [ADR 0008](0008-deterministic-randomness.md) specifies.
+  The state holds no generator position.
 
 ## 5. How the engine should process events
 
 The engine needs two conceptual operations:
 
 ```text
-Resolve(state, orders, randomness) → events
-Apply(state, events)              → new state
+Resolve(state, orders) → events
+Apply(state, events)   → new state
 ```
 
 `Resolve` implements the rules and determines what happens.
@@ -143,7 +144,7 @@ Replay must never resolve the same decision twice.
 ```text
 Normal execution
 
-  State + Orders + Randomness
+  State + Orders
                │
                ▼
             Resolve
@@ -175,7 +176,7 @@ Otherwise the log eventually stops being sufficient to reconstruct the game.
 
 Resolve one action, apply its events and evaluate the next action against the resulting state.
 Respect rule priorities and the order within each player's submission before breaking ties.
-For a tie, derive a dedicated random draw from the game seed and a stable path identifying the contest.
+For a tie, derive a dedicated random draw from the master seed and a stable path identifying the contest, as [ADR 0008](0008-deterministic-randomness.md) specifies.
 
 For example, `turn/7/phase/18/control/planet/437` identifies a contest for planet 437.
 List eligible claims in canonical order by player ID and original order position, then roll for an index into that list.
@@ -198,17 +199,16 @@ When competing control claims require a random decision, record the selected out
 Applying that event never makes another random selection.
 This protects history from later changes to the engine's sequence of random draws.
 
-For reproducible re-execution, use an explicitly seeded generator from `math/rand/v2`.
-`math/rand/v2.PCG` is an initial candidate because it supports binary marshaling and unmarshaling.
+For reproducible re-execution, derive each decision's source from the master seed and its stable path, as [ADR 0008](0008-deterministic-randomness.md) specifies.
+That record replaces the saved generator checkpoint this analysis first proposed.
+A decision's result depends only on its path and inputs, so no generator state carries between stages.
 
 - Keep iteration stable wherever order affects results or random draws.
 - Avoid package-level random functions and wall-clock dependencies in resolution.
 - Record engine and rules versions for historical runs.
-- Preserve the generator position at every stage boundary.
 
-Applying recorded outcomes does not advance the generator.
-Include the resulting generator checkpoint and stage position in a completion record even if no world objects changed.
-Restoring that checkpoint lets the next stage continue correctly after rebuilding a missing snapshot.
+Include the stage position in a completion record even if no world objects changed.
+After rebuilding a missing snapshot, the next stage continues from the rebuilt state and the master seed alone.
 
 ## 8. Some events do not change the world
 
@@ -279,7 +279,6 @@ A stage manifest could identify:
 - The first and last event sequence numbers.
 - Rules, engine and storage schema versions.
 - Checksums of inputs and the resulting snapshot.
-- The random generator checkpoint needed to continue execution.
 
 The CLI should publish a completed stage atomically so an interrupted run cannot leave a partially saved stage that appears complete.
 
@@ -307,7 +306,7 @@ Generation stays outside the engine under either option.
 
 The generator supplies the initial world and default survey orders.
 The engine runs the [normal allocator](0004-allocations.md#11-turn-0-initializes-the-first-cycle) before the first ordinary turn.
-The store saves that state as the authoritative starting point, including ID counters and the initial random checkpoint.
+The store saves that state as the authoritative starting point, including ID counters and the master seed.
 Record initial player-visible facts in the turn 0 log even though state recovery starts from the snapshot.
 
 ### Option B: Initialization events
@@ -318,7 +317,7 @@ Applying those events creates the initial state and makes each generation step a
 Start with option A to avoid creating a large vocabulary of events merely to reconstruct a Cluster generated as a complete unit.
 Revisit initialization events if we need detailed auditing of generated worlds.
 
-**Reconstruction rule**: The state at any completed stage is the initial turn 0 snapshot plus all committed state-changing events and stage checkpoints through that stage.
+**Reconstruction rule**: The state at any completed stage is the initial turn 0 snapshot plus all committed state-changing events through that stage, including stage completion records.
 
 ## 11. The costs of event sourcing
 
@@ -377,8 +376,8 @@ The central acceptance test is recovery followed by continued play:
 3. Save the resulting state and events.
 4. Discard the resulting in-memory state.
 5. Reload the initial state.
-6. Apply only the recorded events, including the completion checkpoint.
-7. Compare the reconstructed state with the saved result, including allocation counters and generator state.
+6. Apply only the recorded events, including the stage completion record.
+7. Compare the reconstructed state with the saved result, including allocation counters and the master seed.
 8. Process the next stage from both versions and compare the resulting events and states.
 
 Also verify that repeated execution with identical inputs produces identical events, deleted object IDs are never reused and player reports contain only permitted information.
@@ -391,7 +390,7 @@ Measure storage and replay costs alongside correctness.
 ## Implementation boundary
 
 Use one JSON store per game, an authoritative turn 0 snapshot, append-only event logs partitioned by turn and stage, and a complete snapshot after every stage.
-Keep the engine in memory with separate resolution and application operations, deterministic randomness and report inputs that preserve historical observations.
+Keep the engine in memory with separate resolution and application operations, [deterministic randomness](0008-deterministic-randomness.md) and report inputs that preserve historical observations.
 Keep generators, storage, recovery and execution orchestration outside the engine.
 
 Use the prototype to verify recovery and measure costs before fixing engine interfaces and storage formats.
