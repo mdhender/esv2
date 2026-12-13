@@ -38,7 +38,7 @@ Document the submission format in the CLI specification.
 | 2 | Release and rebuild labor and material allocations. |
 | 3 | Establish ships and colonies. |
 | 4 | Disassemble. |
-| 5 | Enter build changes. |
+| 5 | Enter build changes and idle groups. |
 | 6 | Enter mining changes. |
 | 7 | Transfer. |
 | 8 | Assemble. |
@@ -110,6 +110,7 @@ Use the standing cadre totals in `CNW`, `SPY`, `TRN` order regardless of draft a
 Within each production type, lower group IDs take priority, even if a different type has an older group.
 Give each recipient as much of its requirement as the remaining pool permits before serving the next.
 Never prorate a shortage or redistribute an earlier allocation to compensate for a later shortfall.
+Allocate only to the active units of [partly idle groups](#order-forms) in every wave.
 Retry the full outstanding requirement next cycle.
 
 **Decision** — Execute new drafts and disbands together in phase 14, in the order they appear in the player's orders file.
@@ -153,6 +154,7 @@ See [ADR 0002](adrs/0002-order-grammar.md) for the grammar review and rationale.
   Each `<lot>` is `<qty>, <item>` with a mandatory comma.
 - Use unsigned decimal digits for integers.
   Every `<qty>` in a player order must be a positive whole number, including each lot in a setup transfer.
+  An idle `<count>` is a whole number that may be zero.
   Prices and wages accept integers or decimals with digits on both sides of the decimal point.
   Wages and ration percentages may still be zero.
   Consume a period as part of a number only between digits.
@@ -246,6 +248,9 @@ The `station` keyword in `news` specifically requires a trade station and uses i
 03  set up, <kind>, <source>, transfer, <lot>{, <lot>}, end.
 04  <id>, disassemble, <lot>[, <group-target>].
 05  <id>, build change, factory group <group-id>, <product-or-action>.
+05  <id>, idle, factory group <group-id>, <count> | <pct>.
+05  <id>, idle, farm group <group-id>, <count> | <pct>.
+05  <id>, idle, mine group <group-id>, <count> | <pct>.
 06  <id>, mining, mine group <group-id>, deposit <deposit-no>.
 07  <source>, transfer, <lot>, <recipient>.
 08  <id>, assemble, <lot>[, <group-target>].
@@ -290,6 +295,7 @@ The `station` keyword in `news` specifically requires a trade station and uses i
   Colonization permission starts with the recipient.
 - `pct` = integer followed by mandatory `%`.
   **Decision** — Bombard, invade, raid and support accept 1% through 100% inclusive.
+  **Decision** — Idle accepts 0% through 100% inclusive, or a `<count>` of zero or more units.
   **Decision** — Buy and sell prices must exceed zero GOLD per unit, including for technology trades.
   Wage = consumer goods per population unit per turn.
 - Apply the [unit suffixes](#unit-suffixes) to items, products and population classes.
@@ -303,6 +309,30 @@ The `station` keyword in `news` specifically requires a trade station and uses i
 - `group-target` required for factories (product code) and mines (`deposit <deposit-no>`), absent otherwise.
   `product-or-action` = product, `research` or `retool`.
   `decision` = `granted` or `denied`.
+- **Decision** — `idle` sets the number of units in a factory, farm or mine group that stand idle, and the group must belong to the acting ship or colony.
+  A count gives the total number to idle.
+  A percentage converts to `floor(units * pct / 100)` using the group's size when the order executes.
+  Each order replaces the group's previous idle count rather than adding to it, and `0` or `0%` returns the whole group to work.
+  A count larger than the group idles every unit.
+  The group stores the idle count, not the percentage.
+  The count persists until another `idle` order changes it, including across `build change` and `mining` orders.
+  Assembling units into the group adds active units and leaves the idle count unchanged.
+  Disassembly removes idle units first and reduces the idle count by the number removed, then removes active units.
+  When other losses leave fewer units than the idle count, reduce the idle count to the group's size.
+  Only the active units count toward production capacity and staffing, including the factory group size tier.
+  **Example** — With 1,000 units, `18%` idles 180, a later `20%` idles 200 rather than 380, and `0%` returns all 1,000 to work.
+  `idle, factory group 3, 250` then idles 250 units.
+  Assembling 500 more units leaves 250 idle and 1,250 active.
+  Disassembling 100 units then leaves 150 idle and 1,250 active.
+  With only 5 units, `idle, factory group 3, 999999999` sets the idle count to 5.
+  For farms and mines the new count takes effect immediately.
+  Idled farm and mine units produce nothing in phase 20 of that turn.
+  Their phase 2 labor and fuel stay assigned but unused until the next phase 2, and unused fuel stays in storage.
+  From the next phase 2 onward, the allocator requests labor and fuel only for active units.
+- **Decision** — A factory group idles through the retool process.
+  Idled factory units start no new lots, keep working until their WIP is delivered and then stand idle.
+  Until then they keep their labor, fuel and committed materials.
+  Lowering the idle count returns units to work, and they start new lots in the next phase 21.
 - **Decision** — Orders identify Stellia, Stars, orbits and planets by integer ID, never by display location.
   A Star ID identifies one Star without its Stellium coordinates or letter.
   An orbit ID identifies one orbit without a separate Star qualifier.
@@ -325,6 +355,9 @@ colony 12, transfer, 5, UEM-0, ship 12. // same population as UEM
 colony 12, transfer, 5, UEM-14, ship 12. // Race 14
 colony 12, build change, factory group 3, FCT-2.
 colony 12, mining, mine group 18, deposit 40.
+colony 12, idle, farm group 9, 18%.
+colony 12, idle, farm group 9, 250. // 250 units idle
+colony 12, idle, farm group 9, 0%. // whole group works
 ship 31, probe, orbit 82, orbit 84, orbit 85.
 ship 31, probe, orbit 82, orbit 82. // two probes
 ship 31, probe, stellium 17.
@@ -341,6 +374,7 @@ news, station 437, "Selling fuel.".
 
 Reject `88, move, orbit 23.` and `ship 88, move, 23.` because each omits a required type.
 Reject bare `FCT`, suffixed `CNW-2`, `FOOD-2` and `RSCH-2`, and entity references such as `ship 88-2`.
+Reject `colony 12, idle, group 9, 10%.` because it omits the group kind, and `colony 12, idle, farm group 9.` because it omits the count or percentage.
 Reject `colony 12, transfer, 100 METS, ship 12.` because the lot lacks a comma.
 Reject `colony 12, transfer, 0, METS, ship 12.` and `colony 12, transfer, 0.5, METS, ship 12.` because quantities must be positive integers.
 Reject `ship 31, survey.// comment` because the comment marker touches the terminator.
@@ -614,7 +648,6 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
   If the deposit held only 2,000 units, the group would produce 2,000 GOLD and empty it.
 - **Derived** — A group's capacity is its quarterly share of annual capacity, `units * 100*t/4`, following the farm appendix's even distribution.
 - **Decision** — A mine group on an empty deposit produces nothing but still consumes labor and fuel until the player idles or disassembles it.
-  **Open** — The order grammar has no order that idles a group.
 
 ### Factory labor per active unit
 
@@ -659,9 +692,10 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
 Phase 2 never releases those inputs.
 Keep the full input mass and stored volume of surviving work throughout production.
 Factory damage destroys the affected WIP and its materials together, without returning inputs to storage.
-**Decision** — After factory damage, destroy only the WIP that exceeds the surviving pipeline's capacity.
+**Decision** — After factory damage or disassembly, destroy only the WIP that exceeds the surviving pipeline's capacity.
 Remove the least complete units first and stop as soon as the remaining work fits.
 If all the work still fits, destroy none.
+Destroyed WIP loses its materials in both cases.
 All factory products enter storage on delivery, including items that require no assembly.
 Research points are outside this material conversion.
 

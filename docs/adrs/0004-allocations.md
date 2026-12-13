@@ -88,6 +88,7 @@ Only production groups can use AUT, and each AUT replaces its TL in USK demand b
 Cadres still require their [specified native classes](0003-population-and-race.md#3-allocation-pools-separate-census-from-availability).
 
 Within each production type, satisfy the lowest group ID first, then offer the remainder to the next ID.
+Request resources only for a group's active units, after its phase 5 `idle` count and any factory WIP still draining.
 Record each resource's allocation and shortfall separately.
 An unmet requirement in a later pass does not reopen an earlier pass.
 The next cycle retries the entire effective requirement, including any unstaffed portion.

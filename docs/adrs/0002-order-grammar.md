@@ -6,7 +6,7 @@ Status: Accepted.
 
 The order language must let a player specify an action unambiguously without requiring the parser to inspect a running game.
 The [rules reference](../holford-agent-reference.md#2-order-language) defines the grammar and takes precedence over examples in the manual.
-This record preserves the review of all 43 forms, the alternatives considered and the reasons for the rulings.
+This record preserves the review of all 46 forms, the alternatives considered and the reasons for the rulings.
 
 ## 1. Commas separate fields, never digits
 
@@ -121,10 +121,10 @@ The parser rejects the extra terminator in the last example.
 |---|---|---|
 | Object ID | Typed integer | Positive only. Go's zero value means no object. |
 | Technology level | Integer | 1 through 10 inclusive. |
-| Quantity | Positive integer | Every `<qty>` must be at least 1, including each setup lot. |
+| Quantity | Positive integer | Every `<qty>` must be at least 1, including each setup lot. An idle count may be zero. |
 | Price | Integer or decimal | Strictly positive. Round the lot total up to whole GOLD after multiplication. |
 | Wage | Integer or decimal | Zero or more, no cap. Round the rate up to a multiple of 0.125 CNGD. |
-| Percentage | Integer followed by `%` | Rations 0%–250%, combat 1%–100%, inclusive. |
+| Percentage | Integer followed by `%` | Rations 0%–250%, idle 0%–100%, combat 1%–100%, inclusive. |
 | Group and deposit references | Typed integers | Group IDs are game-wide. Deposit numbers range from 1 through 40 on each planet. |
 
 Use `float64` for fractional values and calculations, including repeating fractions.
@@ -189,7 +189,7 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 1 | Bombard, invade, raid, support | 5 | Accept 1% through 100%. |
 | 3 | Set up | 1 | Transfer CNW to retain them and use them first for construction. |
 | 4 | Disassemble | 1 | The item determines whether a group target is required. |
-| 5 | Build change | 1 | Require the product's TL for levelled units and omit it for consumables. |
+| 5 | Build change, idle | 4 | Require the product's TL for levelled units and omit it for consumables. Idle names the group kind (factory, farm or mine) and sets the idle unit count directly or as 0% through 100% of the group. |
 | 6 | Mining | 1 | Use the group ID and the planet-local deposit number. |
 | 7 | Transfer | 1 | Require one comma-separated lot and a typed recipient. |
 | 8 | Assemble | 1 | Match factories by product, mines by deposit number and farms by farm TL. |
@@ -202,7 +202,7 @@ Use `draft` and `disband` for `CNW`, `SPY` and `TRN`.
 | 15 | Pay, ration | 2 | Pay USK, PRO or SLD. Accept 0% through 250% rations. |
 | 18 | Control, un-control, name, permission to colonize | 7 | The colonization permission starts with the recipient proxy. |
 | 22 | News | 2 | Distinguish planet and station destinations. |
-| | Total | 43 | |
+| | Total | 46 | |
 
 Diplomacy takes place outside the game and requires no order syntax.
 The GM introduces players who both agree to exchange messages.
