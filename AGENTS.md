@@ -14,7 +14,9 @@
   **Decision** entries override conflicting manual text and examples.
 - If a rule needs clarification or a change, agree on the ruling and update the reference **before** changing code or tests.
   Leave **Open** questions unresolved until then.
-  Do not infer rules from the handwritten sample report.
+- The manual's sample turn report was crafted by hand.
+  It is not output from a historical game, and its figures are unreliable and internally inconsistent.
+  Do not infer rules or values from it.
 - Reserve turn 0 for setup and configuration.
   Check the reference for turn-specific rules before applying the normal phase sequence or adding exceptions.
 
