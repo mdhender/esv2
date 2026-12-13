@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: installs the Go toolchain pinned in go.mod and downloads modules.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step() {
+	local name="$1"
+	shift
+	local start=$SECONDS
+	echo "==> $name"
+	"$@"
+	echo "<== $name ($((SECONDS - start))s)"
+}
+
+# The toolchain directive wins over the go directive, matching how the go command picks a version.
+go_version="$(awk '$1 == "toolchain" { sub(/^go/, "", $2); print $2; exit }' go.mod)"
+if [[ -z "$go_version" ]]; then
+	go_version="$(awk '$1 == "go" { print $2; exit }' go.mod)"
+fi
+
+case "$(uname -m)" in
+	x86_64) go_arch=amd64 ;;
+	aarch64 | arm64) go_arch=arm64 ;;
+	*) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+install_go() {
+	if [[ -x /usr/local/go/bin/go ]] && [[ "$(/usr/local/go/bin/go env GOVERSION)" == "go$go_version" ]]; then
+		echo "go$go_version already installed"
+	else
+		local file="go$go_version.linux-$go_arch.tar.gz"
+		local sha256
+		sha256="$(curl -fsSL --compressed 'https://go.dev/dl/?mode=json&include=all' |
+			jq -r --arg f "$file" '.[].files[] | select(.filename == $f) | .sha256')"
+		if [[ -z "$sha256" ]]; then
+			echo "no checksum published for $file" >&2
+			exit 1
+		fi
+		local tmp
+		tmp="$(mktemp -d)"
+		curl -fsSL --compressed -o "$tmp/$file" "https://go.dev/dl/$file"
+		echo "$sha256  $tmp/$file" | sha256sum -c -
+		sudo rm -rf /usr/local/go
+		sudo tar -C /usr/local -xzf "$tmp/$file"
+		rm -rf "$tmp"
+	fi
+	# /usr/local/bin is already on PATH for every orb process; go finds its GOROOT through the symlink.
+	sudo ln -sfn /usr/local/go/bin/go /usr/local/bin/go
+	sudo ln -sfn /usr/local/go/bin/gofmt /usr/local/bin/gofmt
+	go version
+}
+
+download_modules() {
+	if [[ -f go.sum ]]; then
+		go mod download
+	else
+		echo "no go.sum; nothing to download"
+	fi
+}
+
+step "Go $go_version" install_go
+step "Go modules" download_modules
