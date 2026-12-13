@@ -612,8 +612,11 @@ Source lines 441–494, 699–715, 1614–1643.
 - Within one Star System, orbit to orbit → 0.1 ly.
   From orbit 11 the destination orbit ID identifies both the Star and its orbit.
   Between Stellia → interstellar order, any origin orbit, listed distance to the destination Stellium, destination orbit 11.
-  Between the two Stars of a binary Stellium → interstellar order, 0.2 ly, any origin and destination orbit.
-  The destination orbit ID also identifies the destination Star in the binary exception.
+  Between two Stars of the same Stellium → interstellar order, 0.2 ly, any origin and destination orbit.
+  The destination orbit ID also identifies the destination Star in this exception.
+  **Decision** — The exception applies to any Stellium with more than one Star.
+  The manual describes only a binary Stellium, which is one example.
+  **Example** — In a binary Stellium, a ship in orbit 4 of Star A jumps 0.2 ly to orbit 7 of Star B with one interstellar order.
 
 ## 6. Production, research and technology
 
