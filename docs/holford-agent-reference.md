@@ -418,9 +418,9 @@ See sections 4, 6, 7 and 11 for calculations.
 **Decision** — Player reports normally hide internal deposit IDs.
 When identifying a deposit, show its number in the context of its planet.
 
-**Open** — Survey masking criteria.
-The hand-written sample shows 35 deposit positions.
-The planet limit is 40.
+**Decision** — The engine emits events recording what each probe or survey uncovered, and reports format those events outside the engine.
+Define the contents of those events with the probe and survey orders.
+Define passive surveys, which happen when ships enter a Stellium, with the jump and move phase.
 Use the [canonical codes](#canonical-codes) in place of historical report abbreviations.
 
 ## 4. Units, recipes and capacity
@@ -929,7 +929,9 @@ Preserve owner and origin for foreign activity reports.
 
 **Corrected** — D with `a` attacking and `d` foreign spies has baseline foreign losses `a/3` and attacker losses `d/6`, each varying by up to ±50%.
 The example `a=21, d=12` gives 7 foreign and 2 attacker losses, resolving a missing fraction.
-**Open** — Random distribution, foreign placement, targeting E against ships, report line selection and the meaning of the sample’s G column.
+**Decision** — The engine emits the events each spy has access to, and reports format those events outside the engine.
+Define which events each function exposes with the spy orders.
+**Open** — Random distribution, foreign placement and targeting E against ships.
 Only A–F have defined actions.
 
 ## 10. Combat resolution
