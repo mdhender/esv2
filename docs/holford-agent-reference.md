@@ -402,6 +402,7 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
   A belt counts as one planet.
   Gas giant surface sites are on moons.
   Habitability `H = 0..25`.
+  See [ADR 0010](adrs/0010-body-types-and-habitability.md) for the generator.
   At most 40 deposits per planet.
   Each starts with 1,000,000–99,000,000 units of one resource, GOLD, FUEL, metallics (METS) or non-metallics (NMTS).
   **Decision** — Every planet, including asteroid belts and gas giants, has at least one deposit.

@@ -60,11 +60,13 @@ Together they let the GM recreate the entire cluster deterministically, includin
 | Cluster roll | Stellium coordinates ([ADR 0009](0009-stellium-coordinates.md)) |
 | Stellia roll | Star counts ([ADR 0006](0006-star-and-planet-generation.md)) |
 | Planet roll | Planet count and orbits ([ADR 0006](0006-star-and-planet-generation.md)) |
+| Body roll | Body types and habitability ([ADR 0010](0010-body-types-and-habitability.md)) |
 | Deposit roll | Deposits ([ADR 0007](0007-deposit-generation.md)) |
 
 **Example**: `gen/cluster/0` draws the coordinate picks for every Stellium on the first cluster roll.
 `gen/stellia/0/stellium/17` names the Star-count roll for Stellium 17 on the first stellia roll.
 `gen/planets/2` names the planet step on its third roll, which draws 2d4, the first-pass orbits and the shuffle in that order.
+`gen/bodies/0/planet/12` draws the body type and then the habitability of planet 12 on the first body roll.
 `gen/deposits/0` draws the deposit step's 5d6 and then its planet picks, and `gen/deposits/0/deposit/9` draws the resource, quantity and yield of deposit 9 in that order.
 
 ## 5. Dice and shuffles use only the source's raw output
