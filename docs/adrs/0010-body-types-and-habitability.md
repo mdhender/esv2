@@ -4,7 +4,7 @@ Date: 2026-12-13
 
 Status: Accepted.
 
-The cluster generator gives each planet a body type and a habitability as [ADR 0006](0006-star-and-planet-generation.md#4-planets-are-created-in-planet-orbit-list-order) creates it.
+The cluster generator gives each planet a body type and a habitability as [ADR 0006](0006-star-and-planet-generation.md#3-planets-are-created-in-planet-orbit-list-order) creates it.
 Inner orbits favour terrestrial planets, outer orbits favour gas giants, and habitability peaks at orbit 4.
 Generation runs outside the engine and draws as [ADR 0008](0008-deterministic-randomness.md) specifies, under the body roll counter.
 

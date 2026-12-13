@@ -385,9 +385,12 @@ Reject `ship 31, probe, ship 45, ship 46.` and `ship 31, probe, planet 82, ship 
 
 Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
 
-- Generate a Cluster of 100 Stellia with game-specific locations.
-  See [ADR 0009](adrs/0009-stellium-coordinates.md) for the generator.
-  Ten inhabited Stellia each contain one inhabited planet with 25 player nations forming one race.
+- A Cluster contains Stellia at game-specific locations.
+  The manual's Cluster has 100 Stellia.
+  **Decision** — A game has one or more races.
+  Each race has one home world and at most 25 player nations.
+  No two home worlds lie in the same Stellium.
+  This replaces the manual's ten inhabited Stellia of 25 nations each, which describe a full game.
   Initial home nation TL = 1.
   Movement is hidden.
 - **Decision** — Assign each Stellium, Star and planet a unique integer ID within its kind across the entire game.
@@ -398,13 +401,11 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
   **Decision** — Each Stellium contains 1–5 Stars at the same coordinate, distinguished by letters A through E.
   **Decision** — Each Star has 1–10 planets in orbits 1–10, numbered outward.
   This replaces the introduction's 1–10 bodies per Stellium.
-  See [ADR 0006](adrs/0006-star-and-planet-generation.md) for the generator.
   Orbit 11 is reserved for companion Stars and interstellar arrival.
 - Body types are terrestrial, gas giant and asteroid belt.
   A belt counts as one planet.
   Gas giant surface sites are on moons.
   Habitability `H = 0..25`.
-  See [ADR 0010](adrs/0010-body-types-and-habitability.md) for the generator.
   At most 40 deposits per planet.
   Each starts with 1,000,000–99,000,000 units of one resource, GOLD, FUEL, metallics (METS) or non-metallics (NMTS).
   **Decision** — Every planet, including asteroid belts and gas giants, has at least one deposit.
@@ -645,8 +646,7 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
 
 - **Example** — The farm appendix distributes annual production evenly across four turns.
   125,000 FRM-1 → 3,125,000 food/turn, 125,000 PRO, 375,000 USK, 62,500 fuel.
-- **Decision** — Each deposit has a yield of 1–22%, rolled at generation.
-  See [ADR 0007](adrs/0007-deposit-generation.md) for the generator.
+- **Decision** — Each deposit has a yield of 1–22% that never changes.
 - **Decision** — A deposit's quantity counts units of its resource.
   Yield limits how effectively a mine group extracts it.
   A mine group's output = `min(remaining, floor(capacity * yield_pct / 100))` units of the deposit's resource.

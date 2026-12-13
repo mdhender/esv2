@@ -68,6 +68,7 @@ Together they let the GM recreate the entire cluster deterministically, includin
 `gen/planets/2` names the planet step on its third roll, which draws 2d4, the first-pass orbits and the shuffle in that order.
 `gen/bodies/0/planet/12` draws the body type and then the habitability of planet 12 on the first body roll.
 `gen/deposits/0` draws the deposit step's 5d6 and then its planet picks, and `gen/deposits/0/deposit/9` draws the resource, quantity and yield of deposit 9 in that order.
+`setup/home/437/bump/2` draws the planet pick for the second bump of home world 437 ([ADR 0011](0011-home-systems.md#8-each-nation-after-the-first-earns-one-bump-anywhere-in-the-stellium)).
 
 ## 5. Dice and shuffles use only the source's raw output
 
