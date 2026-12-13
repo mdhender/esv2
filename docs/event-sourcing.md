@@ -108,16 +108,16 @@ For competing control claims, replay applies the recorded winner without drawing
 It does not need the original orders or the current rules for selecting a winner.
 
 **Re-execution** asks what the engine would do given the same starting state and orders.
-Reproducing a run requires the same rules, engine behavior, random generator state and processing order.
+Reproducing a run requires the same rules, engine behavior, master seed and processing order.
 Changing the rules may legitimately produce a different result.
 
-Use an explicitly seeded `math/rand/v2` generator and stable traversal wherever order affects results or random draws.
+Derive each random draw from the master seed and a stable decision path, as [ADR 0008](adrs/0008-deterministic-randomness.md) specifies.
+Keep traversal stable wherever order affects results.
 Avoid dependence on Go map iteration order or the wall clock.
-`math/rand/v2.PCG` is a candidate because it supports saving and restoring its binary state.
 
-Recording a random outcome reconstructs the decision but does not advance the generator during replay.
-Include a stage completion record in the log with the resulting generator checkpoint and stage position, even for a stage with no world changes.
-This lets the next stage continue from the correct random state after rebuilding a missing snapshot.
+Recording a random outcome reconstructs the decision without drawing during replay.
+Because each decision derives its own source, no generator state carries between stages.
+Include a stage completion record in the log with the stage position, even for a stage with no world changes.
 
 Snapshots must also preserve ID allocation counters, fractional balances, outstanding commitments, persistent permissions and victory streaks.
 Preserve [actual allocations and standing requirements](adrs/0004-allocations.md) independently of the census so restoring after phase 19 does not prematurely rebuild staffing.
@@ -126,7 +126,7 @@ Event application must preserve the same counters as normal execution.
 
 ## 6. Turn 0 establishes the starting state
 
-The simplest starting point is an authoritative snapshot of the configured game, including the initial generator checkpoint and ID counters.
+The simplest starting point is an authoritative snapshot of the configured game, including the master seed and ID counters.
 Keep the configuration and generator inputs alongside it.
 Restoring the game then requires no rerun of the world generator.
 
@@ -195,10 +195,10 @@ Use isolated fixtures based on settled rules rather than the handwritten sample 
 
 For each fixture, run a stage and save its events and snapshot.
 Discard the resulting in-memory state and reconstruct it from the previous snapshot and the saved events alone.
-Compare the complete reconstructed state with the saved snapshot, including ID counters and the random checkpoint.
+Compare the complete reconstructed state with the saved snapshot, including ID counters and the master seed.
 Run the next stage from both versions and compare events and resulting states.
 
-Also repeat execution from identical inputs, test allocation after deletion and reload, and exercise a random decision followed by another random draw.
+Also repeat execution from identical inputs, test allocation after deletion and reload, and check that a random decision is unchanged when an unrelated decision draws first.
 Verify that a missing snapshot can be rebuilt and that a missing event log is detected.
 
 Use these checks to validate the implementation before fixing interfaces and storage formats.

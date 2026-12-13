@@ -7,7 +7,7 @@ Status: Accepted.
 The cluster generator decides how many Stars each Stellium has and how many planets each Star has.
 Stellia get Stars, and Stars get planets.
 The [rules reference](../holford-agent-reference.md#3-world-and-reports) states only the resulting bounds: 1–5 Stars per Stellium and 1–10 planets per Star.
-Generation runs outside the engine and uses the game's seeded generator.
+Generation runs outside the engine and draws as [ADR 0008](0008-deterministic-randomness.md) specifies, under the stellia and planet roll counters.
 
 ## 1. Each Stellium rolls for its Star count
 

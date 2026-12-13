@@ -40,6 +40,6 @@
 - Assign game objects increasing integer IDs.
   Never reuse an ID within its sequence, even after deletion or reload.
   Object types may have separate sequences: ship 1 and planet 1 can coexist when the order or report identifies the type.
-- Use `math/rand/v2` with an explicitly seeded generator.
-  Aim for identical results when replaying a stage with the same inputs and random state.
+- Use `math/rand/v2` sources derived from the master seed and a stable decision path, as [ADR 0008](docs/adrs/0008-deterministic-randomness.md) specifies.
+  Aim for identical results when replaying a stage with the same inputs and master seed.
   Keep processing order stable wherever it affects outcomes or random draws, especially when iterating over Go maps.

@@ -369,6 +369,7 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
   Habitability `H = 0..25`.
   At most 40 deposits per planet.
   Each starts with 1,000,000–99,000,000 units of one resource, GOLD, FUEL, metallics (METS) or non-metallics (NMTS).
+  **Decision** — Every planet, including asteroid belts and gas giants, has at least one deposit.
 - **Decision** — Whenever a report identifies a Stellium, Star, orbit or planet, show both its ID and its location.
   Display a Stellium as `X/Y/Z` and a Star as `X/Y/Z/letter`.
   For an orbit or planet, append the orbit number directly to the Star letter.
@@ -601,12 +602,19 @@ Farms and mines require 1 professional (PRO) and 3 unskilled (USK) per unit.
 
 - **Example** — The farm appendix distributes annual production evenly across four turns.
   125,000 FRM-1 → 3,125,000 food/turn, 125,000 PRO, 375,000 USK, 62,500 fuel.
-- **Open** — The manual gives annual mine capacity but leaves deposit yield mechanics unspecified.
-  The hand-written example fits `units * 100*t/4 * yield_fraction`.
-  Treat this formula as a hypothesis.
-  - 100,000 MIN-1 at 20% → 500,000 fuel/turn.
-  - 200,000 MIN-1 at 55% → 2,750,000 METS/turn.
-  - Yield generation, depletion basis and exhaustion handling remain open.
+- **Decision** — Each deposit has a yield of 1–22%, rolled at generation.
+  See [ADR 0007](adrs/0007-deposit-generation.md) for the generator.
+- **Decision** — A deposit's quantity counts units of its resource.
+  Yield limits how effectively a mine group extracts it.
+  A mine group's output = `min(remaining, floor(capacity * yield_pct / 100))` units of the deposit's resource.
+  Deduct the output from the deposit's remaining quantity, so the last extraction empties the deposit.
+  **Example** — Mine group 87623 has a capacity of 77,000 units and mines deposit 9765 with a 7% yield.
+  It produces `floor(77000 * 7 / 100)` = 5,390 GOLD, and the deposit loses 5,390 units.
+  At 100% yield it would produce 77,000 GOLD, and at 1% it would produce 770.
+  If the deposit held only 2,000 units, the group would produce 2,000 GOLD and empty it.
+- **Derived** — A group's capacity is its quarterly share of annual capacity, `units * 100*t/4`, following the farm appendix's even distribution.
+- **Decision** — A mine group on an empty deposit produces nothing but still consumes labor and fuel until the player idles or disassembles it.
+  **Open** — The order grammar has no order that idles a group.
 
 ### Factory labor per active unit
 
