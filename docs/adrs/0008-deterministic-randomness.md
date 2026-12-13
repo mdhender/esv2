@@ -52,6 +52,8 @@ The GM may keep the master seed and have the generator roll a step again.
 Each generation step has its own counter, starting at 0, and includes it in its paths.
 Rolling a step again increments only that step's counter.
 Later steps take the new results as inputs and so change too.
+Save the master seed and every step's counter in the generator's metadata.
+Together they let the GM recreate the entire cluster deterministically, including any rerolled steps.
 
 | Counter | Step |
 |---|---|
@@ -62,6 +64,7 @@ Later steps take the new results as inputs and so change too.
 
 **Example**: `gen/stellia/0/stellium/17` names the Star-count roll for Stellium 17 on the first stellia roll.
 `gen/planets/2` names the planet step on its third roll, which draws 2d4, the first-pass orbits and the shuffle in that order.
+`gen/deposits/0` draws the deposit step's 5d6 and then its planet picks, and `gen/deposits/0/deposit/9` draws the resource, quantity and yield of deposit 9 in that order.
 
 ## 5. Dice and shuffles use only the source's raw output
 
