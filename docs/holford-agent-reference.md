@@ -9,7 +9,7 @@ Use phase numbers to locate orders and their effects.
 See the [glossary](glossary.md) for Cluster, Stellium (plural Stellia), Star and Star System.
 Unmarked rules come from the manual.
 
-- **Decision** marks project rulings dated 2026-12-12.
+- **Decision** marks project rulings made from 2026-12-12 onward.
   These override conflicting manual text and examples.
 - **Corrected** identifies a transcription or arithmetic repair.
 - **Derived** identifies a consequence or inference.
@@ -359,10 +359,10 @@ Source lines 67–81, 122–207, 470–480, 699–733, 1817–1859, 2103–2179.
   Star letters are local to a Stellium and orbit numbers are local to a Star System.
 - Coordinates are three integers in `0..30`, displayed with two digits each.
   **Decision** — Each Stellium contains 1–5 Stars at the same coordinate, distinguished by letters A through E.
-  Each Star System has 1–10 bodies in orbits 1–10, numbered outward.
+  **Decision** — Each Star has 1–10 planets in orbits 1–10, numbered outward.
+  This replaces the introduction's 1–10 bodies per Stellium.
+  See [ADR 0006](adrs/0006-star-and-planet-generation.md) for the generator.
   Orbit 11 is reserved for companion Stars and interstellar arrival.
-  The introduction gives 1–10 bodies per Stellium.
-  **Open** — Aggregate body limit across the Star Systems of a Stellium with multiple Stars.
 - Body types are terrestrial, gas giant and asteroid belt.
   A belt counts as one planet.
   Gas giant surface sites are on moons.
