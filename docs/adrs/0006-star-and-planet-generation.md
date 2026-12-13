@@ -1,4 +1,4 @@
-# ADR 0006 | Star and planet generation
+# ADR 0006 | Planet generation
 
 Date: 2026-12-13
 
@@ -6,31 +6,18 @@ Status: Accepted.
 
 The cluster generator decides how many Stars each Stellium has and how many planets each Star has.
 Stellia get Stars, and Stars get planets.
-The [rules reference](../holford-agent-reference.md#3-world-and-reports) states only the resulting bounds: 1–5 Stars per Stellium and 1–10 planets per Star.
+Each Star is assigned 1–10 planets.
 Generation runs outside the engine and draws as [ADR 0008](0008-deterministic-randomness.md) specifies, under the stellia and planet roll counters.
 
-## 1. Each Stellium rolls for its Star count
+Runs after Stellia coordinates and Star counts are assigned.
 
-Roll 1d100 for each Stellium as it is created, during the coordinate step of [ADR 0009](0009-stellium-coordinates.md).
+## 1. The cluster's planet count scales with its Star count
 
-| Roll | Stars |
-|---|---:|
-| 1–50 | 1 |
-| 51–85 | 2 |
-| 86–96 | 3 |
-| 97–99 | 4 |
-| 100 | 5 |
-
-Letter the Stars of each Stellium A through E in order.
-Assign Star IDs as each Stellium is created, in letter order, so Star IDs follow Stellium ID order.
-
-## 2. The cluster's planet count scales with its Star count
-
-After every Stellium has coordinates, sum the Stars in the cluster.
+Sum the Stars in the cluster.
 Roll 2d4 once and multiply: planets = Stars × 2d4.
 The cluster therefore averages 2–8 planets per Star, which fits within the 10 orbits each Star provides.
 
-## 3. Every Star gets one planet orbit before the rest are drawn
+## 2. Every Star gets one planet orbit before the rest are drawn
 
 Every Star has ten orbits, numbered 1–10 outward.
 Iterate the Stars in ID order and create each Star's orbits in number order.
@@ -52,7 +39,7 @@ The draws come in order from the path `gen/planets/<counter>`: the 2d4 roll, the
 `<counter>` is the planet roll counter, which is 0 on the first attempt and increases by one each time the GM asks for a reroll.
 The generator saves it in its metadata, as [ADR 0008](0008-deterministic-randomness.md#4-generator-steps-carry-reroll-counters) requires.
 
-## 4. Planets are created in planet orbit list order
+## 3. Planets are created in planet orbit list order
 
 Walk the planet orbit list from the start and create one planet per entry.
 Take the planet's ID from the planet ID sequence.
@@ -63,7 +50,7 @@ Roll its body type and habitability as [ADR 0010](0010-body-types-and-habitabili
 Planet IDs therefore follow the first pass and then the draws.
 IDs that followed Star and orbit order would let a player infer how many planets a system has from the gaps between them.
 
-**Example**: A cluster of 100 Stellia averages 170 Stars.
+**Example**: A cluster of 100 Stellia contains 170 Stars.
 With 170 Stars and a 2d4 roll of 5, the cluster has 850 planets.
 The first pass puts 170 orbits in the planet orbit list, one per Star, and the spare orbit list holds the other 1,530.
 The next 680 orbits come from the shuffled spare list, and planets 1–170 lie in the first-pass orbits.
